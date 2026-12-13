@@ -352,6 +352,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .login-required-actions { margin: 8px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .login-required-actions .button { justify-content: center; }
 .login-required-page .auth-return-link { align-self: center; margin-top: 6px; }
+.owner-admin-gate { min-height: calc(100vh - 60px); }
+.owner-admin-gate .auth-card-recovery { max-width: 460px; }
+.owner-admin-google-button { min-height: 44px; margin: 3px 0; }
+.owner-admin-google-button > div { max-width: 100%; }
+.owner-admin-enrollment, .owner-admin-device-check { display: grid; gap: 12px; }
+.owner-admin-enrollment label { color: #b9b5c1; font-size: 10px; }
+.owner-admin-enrollment input { width: 100%; height: 42px; padding: 0 11px; border: 1px solid #393744; border-radius: 4px; background: #0c0d11; color: #f0ecf4; font-size: 12px; }
+.owner-admin-enrollment p, .owner-admin-device-check p { margin: 0; color: #9f9ba7; font-size: 10px; line-height: 1.7; }
+.owner-admin-session { min-height: 58px; padding: 10px 7.2%; display: flex; align-items: center; justify-content: flex-end; gap: 15px; border-bottom: 1px solid #ffffff0b; color: #aaa6b1; font-size: 10px; }
+.owner-admin-session .button { min-height: 34px; font-size: 9px; }
 .auth-success-message { padding: 12px; border: 1px solid #8e75d64d; border-radius: 4px; background: #8e75d614; color: #d3c4ff !important; }
 .recovery-password-control input { width: 100%; }
 .recovery-password-control button { height: 100%; position: absolute; top: 0; right: 8px; padding: 0 5px; border: 0; background: transparent; color: #c6b4ff; font-size: 10px; cursor: pointer; }
@@ -508,6 +518,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .auth-art { min-height: 275px; padding: 35px 7%; }
   .auth-art h1 { font-size: 40px; }
   .auth-card { max-width: 440px; width: 100%; margin: 0 auto; }
+  .owner-admin-session { padding: 10px 6%; flex-wrap: wrap; justify-content: center; }
   .detail-layout { min-height: 430px; grid-template-columns: 180px 1fr; gap: 25px; }
   .detail-poster { max-height: 300px; }
   .details-content h1 { font-size: 40px; }

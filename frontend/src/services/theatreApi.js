@@ -1,17 +1,41 @@
+import { createAdminRequestProof } from "./adminDeviceProof";
+
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000/api"
 ).replace(/\/+$/, "");
 
 async function request(path, { method = "GET", token, body } = {}) {
+  const adminSession = token && typeof token === "object" ? token : null;
+  const bearerToken = typeof token === "string" ? token : adminSession?.token;
+  const serializedBody = body === undefined ? undefined : JSON.stringify(body);
+  const headers = {
+    ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
+  };
+
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    if (!adminSession) {
+      throw new Error("The registered owner laptop must be verified before admin access.");
+    }
+    const targetUrl = new URL(`${API_BASE_URL}${path}`, window.location.origin);
+    Object.assign(
+      headers,
+      await createAdminRequestProof({
+        apiBaseUrl: API_BASE_URL,
+        adminSession,
+        method,
+        targetPath: `${targetUrl.pathname}${targetUrl.search}`,
+        body,
+      }),
+    );
+  }
+
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
-      headers: {
-        ...(body ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
+      headers,
+      ...(serializedBody !== undefined ? { body: serializedBody } : {}),
     });
   } catch {
     throw new Error("Unable to connect to the theatre service. Try again when the service is available.");

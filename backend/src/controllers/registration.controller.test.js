@@ -105,6 +105,25 @@ describe("registration and OTP verification", () => {
     expect(User).not.toHaveBeenCalled();
   });
 
+  test("does not allow public registration for the configured owner email", async () => {
+    const previousOwnerEmail = process.env.OWNER_EMAIL;
+    process.env.OWNER_EMAIL = "owner@example.com";
+    const res = createResponse();
+
+    try {
+      await registration.register({
+        body: { ...validRegistration(), email: " Owner@Example.com " },
+      }, res, jest.fn());
+
+      expect(res.statusCode).toBe(403);
+      expect(res.body.message).toMatch(/owner-only setup process/i);
+      expect(User).not.toHaveBeenCalled();
+    } finally {
+      if (previousOwnerEmail === undefined) delete process.env.OWNER_EMAIL;
+      else process.env.OWNER_EMAIL = previousOwnerEmail;
+    }
+  });
+
   test("rejects a mobile number matching a legacy user record", async () => {
     User.exists.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
     User.find.mockReturnValue(createLegacyPhoneQuery([

@@ -37,7 +37,13 @@ module.exports = async (req, res, next) => {
 
     req.user = {
       id: user._id,
+      email: user.email,
+      name: user.name,
       role: user.role,
+      ownerAdminLogin: decoded.ownerAdminLogin === true,
+      adminCredentialId: typeof decoded.adminCredentialId === "string"
+        ? decoded.adminCredentialId
+        : null,
     };
 
     next();

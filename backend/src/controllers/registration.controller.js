@@ -10,6 +10,7 @@ const {
   normalizeStoredPhone,
   otpMatches,
 } = require("../utils/auth.utils");
+const { getOwnerEmail } = require("../utils/ownerAdmin.utils");
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 45 * 1000;
@@ -115,6 +116,13 @@ exports.register = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: "Please enter a valid email address.",
+      });
+    }
+
+    if (getOwnerEmail() && email === getOwnerEmail()) {
+      return res.status(403).json({
+        success: false,
+        message: "This account must be provisioned through the owner-only setup process.",
       });
     }
 

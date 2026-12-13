@@ -1,8 +1,15 @@
 
 const express = require("express");
+const rateLimit = require("express-rate-limit");
 
 const authMiddleware = require("../middlewares/auth.middleware");
 const authorize = require("../middlewares/role.middleware");
+const {
+  auditAdminAction,
+  requireAdminDeviceProof,
+  requireOwnerAdmin,
+} = require("../middlewares/ownerAdmin.middleware");
+const { createRequestChallenge } = require("../controllers/adminDeviceProof.controller");
 
 const {
   getPendingTheatres,
@@ -28,7 +35,20 @@ const {
 } = require("../controllers/adminTheatre.controller");
 const router = express.Router();
 
-router.use(authMiddleware, authorize("admin"));
+const adminDeviceChallengeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+router.use(authMiddleware, authorize("admin"), requireOwnerAdmin);
+router.post(
+  "/device-proof/challenges",
+  adminDeviceChallengeLimiter,
+  createRequestChallenge,
+);
+router.use(requireAdminDeviceProof, auditAdminAction);
 
 router.get("/access-check", (req, res) => {
   res.json({

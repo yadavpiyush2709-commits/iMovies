@@ -22,7 +22,7 @@ import {
   searchTmdbMovies,
 } from "./services/movieApi";
 import { fetchAvailableShows } from "./services/showApi";
-import AdminTheatreManagement from "./pages/AdminTheatreManagement";
+import AdminSecurityGate from "./pages/AdminSecurityGate";
 import {
   TheatreDetailsPage,
   TheatreDiscoveryPage,
@@ -2993,6 +2993,7 @@ function AppContent() {
   const [sessionLoading, setSessionLoading] = useState(true);
   const [sessionError, setSessionError] = useState("");
   const [sessionCheckAttempt, setSessionCheckAttempt] = useState(0);
+  const isAdminRoute = location.pathname.replace(/\/+$/, "") === "/admin";
   const bookableMovieIds = useMemo(() => new Set(
     availableShows.map((show) => String(show.movie?._id || show.movie || "")),
   ), [availableShows]);
@@ -3205,6 +3206,22 @@ function AppContent() {
     );
   }
 
+  if (isAdminRoute) {
+    if (session && session.user.role !== "admin") {
+      return (
+        <div className="app-shell">
+          <AdminAccessDeniedPage />
+        </div>
+      );
+    }
+
+    return (
+      <div className="app-shell">
+        <AdminSecurityGate />
+      </div>
+    );
+  }
+
   if (!session) {
     if (location.pathname === "/admin") {
       return (
@@ -3267,7 +3284,7 @@ function AppContent() {
           />
           <Route path="/my-bookings" element={<LoginPromptPage returnTo={currentReturnTo} />} />
           <Route path="/profile" element={<LoginPromptPage returnTo={currentReturnTo} />} />
-          <Route path="/admin" element={<AdminAccessDeniedPage needsLogin />} />
+          <Route path="/admin" element={<AdminSecurityGate />} />
           <Route path="/login-required" element={<LoginPromptPage returnTo={location.state?.returnTo} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -3304,9 +3321,7 @@ function AppContent() {
         <Route path="/reset-password" element={<Navigate to="/" replace />} />
         <Route
           path="/admin"
-          element={session.user.role === "admin"
-            ? <AdminTheatreManagement token={session.token} />
-            : <AdminAccessDeniedPage />}
+          element={<AdminSecurityGate />}
         />
         <Route path="*" element={<NotFound />} />
       </Routes>

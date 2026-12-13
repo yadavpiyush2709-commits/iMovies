@@ -53,6 +53,22 @@ function generateAuthToken(user) {
   );
 }
 
+function generateAdminAuthToken(user, credentialId = null) {
+  return jwt.sign(
+    {
+      id: user._id || user.id,
+      role: user.role,
+      ownerAdminLogin: true,
+      ...(credentialId ? { adminCredentialId: credentialId } : {}),
+    },
+    process.env.JWT_SECRET,
+    {
+      algorithm: "HS256",
+      expiresIn: "15m",
+    },
+  );
+}
+
 function hashOtp(userId, channel, otp) {
   return crypto
     .createHmac("sha256", process.env.JWT_SECRET)
@@ -73,6 +89,7 @@ function otpMatches(userId, channel, otp, storedHash) {
 module.exports = {
   generateOtp,
   generateAuthToken,
+  generateAdminAuthToken,
   hashOtp,
   normalizeEmail,
   normalizePhone,

@@ -207,7 +207,8 @@ function TheatreFormFields({ value, onChange }) {
   );
 }
 
-export default function AdminTheatreManagement({ token }) {
+export default function AdminTheatreManagement({ adminSession }) {
+  const token = adminSession;
   const [theatres, setTheatres] = useState([]);
   const [selectedTheatreId, setSelectedTheatreId] = useState("");
   const [theatreDraft, setTheatreDraft] = useState(EMPTY_THEATRE);
