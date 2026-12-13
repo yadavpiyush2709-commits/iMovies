@@ -3,6 +3,7 @@ const { EventEmitter } = require("events");
 const {
   deduplicateMovies,
   getMovieDiscovery,
+  getMovieDetails,
   normalizeMovie,
   normalizeMovieDetails,
 } = require("./tmdb.service");
@@ -306,6 +307,77 @@ describe("TMDB movie normalization", () => {
       });
       expect(requestMock.mock.calls.every(([, options]) =>
         options.headers.Authorization === "Bearer unit-test-token")).toBe(true);
+    } finally {
+      requestMock.mockRestore();
+      if (originalToken === undefined) delete process.env.TMDB_ACCESS_TOKEN;
+      else process.env.TMDB_ACCESS_TOKEN = originalToken;
+    }
+  });
+
+  test("fetches Hindi, English, and original-language videos before applying trailer priority", async () => {
+    const originalToken = process.env.TMDB_ACCESS_TOKEN;
+    process.env.TMDB_ACCESS_TOKEN = "unit-test-token";
+    const videos = [
+      { iso_639_1: "fr", type: "Trailer", official: true, site: "YouTube", key: "french-test-key", name: "Original-language trailer" },
+      { iso_639_1: "en", type: "Trailer", official: true, site: "YouTube", key: "english-test-key", name: "English trailer" },
+      { iso_639_1: "hi", type: "Trailer", official: true, site: "YouTube", key: "hindi-test-key", name: "Hindi trailer" },
+      { iso_639_1: "hi", type: "Teaser", official: true, site: "YouTube", key: "hindi-teaser-key", name: "Hindi teaser" },
+    ];
+    const requestMock = jest.spyOn(https, "request").mockImplementation((url, _options, callback) => {
+      const parsedUrl = new URL(url);
+      let responseData;
+
+      if (parsedUrl.pathname.endsWith("/movie/987654/videos")) {
+        responseData = { id: 987654, results: videos };
+      } else if (parsedUrl.pathname.endsWith("/movie/987654")) {
+        responseData = {
+          id: 987654,
+          title: "Test movie",
+          original_language: "fr",
+          genres: [],
+        };
+      } else if (parsedUrl.pathname.endsWith("/genre/movie/list")) {
+        responseData = { genres: [] };
+      } else if (parsedUrl.pathname.endsWith("/configuration")) {
+        responseData = {
+          images: {
+            secure_base_url: "https://image.tmdb.org/t/p/",
+            poster_sizes: ["w500"],
+            backdrop_sizes: ["w1280"],
+          },
+        };
+      } else {
+        throw new Error(`Unexpected TMDB request: ${parsedUrl.pathname}`);
+      }
+
+      const request = new EventEmitter();
+      request.setTimeout = jest.fn();
+      request.destroy = jest.fn();
+      request.end = jest.fn(() => {
+        process.nextTick(() => {
+          const response = new EventEmitter();
+          response.statusCode = 200;
+          response.headers = {};
+          callback(response);
+          response.emit("data", Buffer.from(JSON.stringify(responseData)));
+          response.emit("end");
+        });
+      });
+      return request;
+    });
+
+    try {
+      const details = await getMovieDetails("987654");
+      const videoRequest = requestMock.mock.calls.find(([url]) =>
+        new URL(url).pathname.endsWith("/movie/987654/videos"));
+
+      expect(videoRequest).toBeDefined();
+      expect(new URL(videoRequest[0]).searchParams.get("include_video_language")).toBe("hi,en,fr");
+      expect(details.trailers.map(({ key }) => key)).toEqual([
+        "hindi-test-key",
+        "english-test-key",
+        "french-test-key",
+      ]);
     } finally {
       requestMock.mockRestore();
       if (originalToken === undefined) delete process.env.TMDB_ACCESS_TOKEN;

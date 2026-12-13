@@ -642,13 +642,13 @@ async function getMovieDetails(tmdbId) {
 
   const detailRequest = Promise.all([
     requestTmdb(`movie/${tmdbId}`, {
-      append_to_response: "credits,videos,images,recommendations,similar",
+      append_to_response: "credits,images,recommendations,similar",
       language: "en-US",
     }),
     getGenreNames(),
     getImageConfiguration(),
   ])
-    .then(([movie, genreNames, imageConfiguration]) => {
+    .then(async ([movie, genreNames, imageConfiguration]) => {
       if (!movie || String(movie.id) !== tmdbId || typeof movie.title !== "string") {
         throw serviceError(
           "TMDB returned invalid movie details.",
@@ -656,6 +656,15 @@ async function getMovieDetails(tmdbId) {
           502,
         );
       }
+      const originalLanguage = typeof movie.original_language === "string" &&
+        /^[a-z]{2}$/i.test(movie.original_language)
+        ? movie.original_language.toLowerCase()
+        : "";
+      const videoLanguages = [...new Set(["hi", "en", originalLanguage].filter(Boolean))];
+      movie.videos = await requestTmdb(`movie/${tmdbId}/videos`, {
+        language: "en-US",
+        include_video_language: videoLanguages.join(","),
+      });
       const details = normalizeMovieDetails(movie, genreNames, imageConfiguration);
       if (detailsCache.size >= 200) {
         detailsCache.delete(detailsCache.keys().next().value);
