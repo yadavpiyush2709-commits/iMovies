@@ -4,6 +4,47 @@ const Booking = require("../models/Booking");
 const Show = require("../models/Show");
 const Seat = require("../models/Seat");
 const ShowSeat = require("../models/ShowSeat");
+const Theatre = require("../models/Theatre");
+const Screen = require("../models/Screen");
+
+async function ensureShowSeatRecords(show, seats) {
+  try {
+    await ShowSeat.bulkWrite(
+      seats.map((seat) => ({
+        updateOne: {
+          filter: { show: show._id, seat: seat._id },
+          update: {
+            $setOnInsert: {
+              show: show._id,
+              seat: seat._id,
+              status: "available",
+            },
+          },
+          upsert: true,
+        },
+      })),
+    );
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+  }
+}
+
+async function isBookableShow(show) {
+  const [theatre, screen, seatCount] = await Promise.all([
+    Theatre.findOne({
+      _id: show.theatre,
+      approvalStatus: "approved",
+      isActive: true,
+    }).select("_id"),
+    Screen.findOne({
+      _id: show.screen,
+      theatre: show.theatre,
+      isActive: true,
+    }).select("_id"),
+    Seat.countDocuments({ screen: show.screen, isActive: true }),
+  ]);
+  return Boolean(theatre && screen && seatCount > 0);
+}
 
 // Get seat availability for a show
 exports.getShowSeats = async (req, res, next) => {
@@ -30,6 +71,12 @@ exports.getShowSeats = async (req, res, next) => {
         message: "Show not found or no longer available",
       });
     }
+    if (!(await isBookableShow(show))) {
+      return res.status(404).json({
+        success: false,
+        message: "Show is not bookable because its theatre, screen or seat layout is unavailable.",
+      });
+    }
 
     // Get all active physical seats for this screen
     const seats = await Seat.find({
@@ -45,24 +92,7 @@ exports.getShowSeats = async (req, res, next) => {
     }
 
     // Create missing show-seat records without resetting existing records
-    await ShowSeat.bulkWrite(
-      seats.map((seat) => ({
-        updateOne: {
-          filter: {
-            show: show._id,
-            seat: seat._id,
-          },
-          update: {
-            $setOnInsert: {
-              show: show._id,
-              seat: seat._id,
-              status: "available",
-            },
-          },
-          upsert: true,
-        },
-      }))
-    );
+    await ensureShowSeatRecords(show, seats);
 
     // Release expired locks
     await ShowSeat.updateMany(
@@ -136,6 +166,12 @@ exports.lockSeats = async (req, res, next) => {
         message: "Show not found or unavailable",
       });
     }
+    if (!(await isBookableShow(show))) {
+      return res.status(404).json({
+        success: false,
+        message: "Show is not bookable because its theatre, screen or seat layout is unavailable.",
+      });
+    }
 
     const seats = await Seat.find({
       _id: { $in: seatIds },
@@ -149,6 +185,8 @@ exports.lockSeats = async (req, res, next) => {
         message: "One or more selected seats are invalid",
       });
     }
+
+    await ensureShowSeatRecords(show, seats);
 
     let totalAmount = 0;
 
@@ -211,6 +249,22 @@ exports.lockSeats = async (req, res, next) => {
         }
 
         lockedSeats.push(seatId);
+      }
+      const currentShow = await Show.findOne({
+        _id: show._id,
+        status: "scheduled",
+        isActive: true,
+        startTime: { $gt: new Date() },
+      });
+      const currentPricing = currentShow?.seatPricing;
+      const scheduleChanged = !currentShow ||
+        currentShow.startTime.getTime() !== show.startTime.getTime() ||
+        currentShow.endTime.getTime() !== show.endTime.getTime() ||
+        ["regular", "premium", "recliner"].some(
+          (seatType) => currentPricing?.[seatType] !== show.seatPricing?.[seatType],
+        );
+      if (scheduleChanged || !(await isBookableShow(currentShow))) {
+        throw new Error("This show is no longer available for booking.");
       }
     } catch (error) {
       await ShowSeat.updateMany(

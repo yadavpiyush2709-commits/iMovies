@@ -6,9 +6,13 @@ Full-stack MERN cinema booking application for browsing movies, choosing shows a
 
 The React/Vite frontend includes a responsive cinema storefront, TMDB-powered movie discovery, searchable movie categories, movie details, real theatre/showtime and seat-lock APIs, booking history, account pages, and a management dashboard. The TMDB catalogue is read-only and separate from MongoDB show inventory; imported discovery titles do not create or imply bookable shows.
 
-Movie records served by MongoDB retain their existing IDs and show relationships. TMDB records use client-side `tmdb-<id>` identifiers unless a matching local movie exists; no TMDB discovery request writes movie or show records. Unmatched local records remain stored and are shown in the public catalogue only when an actual available show references them. Ticket actions are enabled only for actual show records returned by the theatre API. Online payment and booking confirmation remain disabled. The management dashboard must not be used to manage live cinema data unless its server-side authorization and data integrations have been verified.
+Movie records served by MongoDB retain their existing IDs and show relationships. TMDB records use client-side `tmdb-<id>` identifiers unless a matching local movie exists; no TMDB discovery request writes movie or show records. Unmatched local records remain stored and are shown in the public catalogue only when an actual available show references them. Ticket actions are enabled only for actual show records returned by the theatre API. Online payment and booking confirmation remain disabled.
+
+The theatre directory separates public location discovery from bookable partner inventory. OpenStreetMap results are unverified and never create MongoDB records or booking options. Only active, approved MongoDB theatres with active screens, real seat records, and scheduled shows are eligible for bookings. `/admin` theatre management is restricted to authenticated users with the `admin` role. Theatre removal archives the record and show removal cancels it, preserving historical bookings.
 
 Start the frontend from the `frontend` folder with `npm run dev`. Routes include `/`, `/movies`, `/movies/:movieId`, `/book/:movieId`, `/my-bookings`, `/sign-in`, and `/admin`.
+
+Theatre discovery and partner routes are `/theatres` and `/theatres/:theatreId`.
 
 ## TMDB Movie Discovery
 
@@ -27,6 +31,12 @@ The token remains server-side. `TMDB_REGION` and `TMDB_LANGUAGE` configure defau
 TMDB discovery, collections, search pages, and details are cached in backend memory. Discovery and search requests are rate limited, movie images use TMDB's configured secure image base and responsive sizes, and cards load poster images lazily. Ratings use TMDB's valid `vote_average` and `vote_count` values.
 
 The website includes the required attribution: “This product uses the TMDB API but is not endorsed or certified by TMDB.” See [TMDB API documentation](https://developer.themoviedb.org/docs) and [image basics](https://developer.themoviedb.org/docs/image-basics).
+
+## Theatre Discovery and Management
+
+The public theatre directory uses OpenStreetMap's Nominatim search service for non-bookable discoveries and MongoDB for verified partner theatres and real showtimes. Searches accept an Indian city, area, and/or six-digit PIN code. Nominatim results are explicitly marked discovered/unverified, are not exhaustive, and never become partners or booking records automatically. Requests are cached in backend memory for six hours and serialized to at most one upstream request per second per backend process; searches are rate-limited. This free public provider has variable coverage and availability. Production deployments scaled across multiple backend processes should use a shared rate limiter/cache or a contracted provider that supports the required volume.
+
+No Nominatim API key is required. Set `NOMINATIM_USER_AGENT` to identify the application and optionally set `NOMINATIM_CONTACT_EMAIL` for provider contact. The `/admin` dashboard uses the existing JWT authentication and `admin` role to create, edit, verify/deactivate, and archive theatres; manage screens and actual seat categories; and schedule, edit, or cancel shows. New shows require a real TMDB movie ID and are linked to a MongoDB movie record. Scheduling is locked per screen and rejects overlapping shows. Seat, screen, and show changes are validated against existing bookings; historical theatre/show records are archived or cancelled rather than deleted.
 
 ## Project Structure
 
@@ -89,7 +99,7 @@ npm start
 
 `npm start` from the repository root starts the backend. The frontend is started separately from `frontend` with `npm run dev`.
 
-Set `MONGODB_URI` in `backend/.env` to your MongoDB Atlas connection string before starting the backend. No demo movie seed is provided; TMDB discovery is read-only and does not create, update, or delete MongoDB movies or show records.
+Set `MONGODB_URI` in `backend/.env` to your MongoDB Atlas connection string before starting the backend. No demo movie/theatre/show seed is provided; TMDB discovery is read-only and does not create or delete MongoDB movies or show records. Admin-created scheduled shows may create/update the referenced MongoDB movie from TMDB details.
 
 ## Frontend Setup
 
@@ -104,6 +114,6 @@ npm run dev
 
 Deploy the backend and frontend as separate Render services:
 
-1. **Backend Web Service:** set the repository root directory to `backend`, build command to `npm install`, and start command to `npm start`. Configure `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, and `TMDB_ACCESS_TOKEN` in Render's environment settings. Set `TMDB_REGION` and `TMDB_LANGUAGE` if the defaults (`IN` and `en-US`) should differ. Set `NODE_ENV=production`; let Render provide `PORT`. Add email/SMS provider variables only if those account flows are enabled.
+1. **Backend Web Service:** set the repository root directory to `backend`, build command to `npm install`, and start command to `npm start`. Configure `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, and `TMDB_ACCESS_TOKEN` in Render's environment settings. Set `TMDB_REGION` and `TMDB_LANGUAGE` if the defaults (`IN` and `en-US`) should differ. Set `NOMINATIM_USER_AGENT` to your deployed application identity and optionally `NOMINATIM_CONTACT_EMAIL`; no provider key is needed. Set `NODE_ENV=production`; let Render provide `PORT`. Add email/SMS provider variables only if those account flows are enabled.
 2. **Frontend Static Site:** set the root directory to `frontend`, build command to `npm install && npm run build`, and publish directory to `dist`. Set `VITE_API_URL` to the backend URL with `/api` appended (for example, `https://your-api.onrender.com/api`) before building.
 3. Set backend `CLIENT_URL` to the deployed frontend's exact origin (scheme and hostname, no path), then redeploy the backend and frontend. Do not put `TMDB_ACCESS_TOKEN`, MongoDB credentials, or JWT secrets in frontend variables.

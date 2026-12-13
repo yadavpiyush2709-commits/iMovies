@@ -2,6 +2,11 @@ const Show = require("../models/Show");
 const Movie = require("../models/Movie");
 const Theatre = require("../models/Theatre");
 const Screen = require("../models/Screen");
+const Seat = require("../models/Seat");
+const {
+  withScreenScheduleLock,
+  assertNoShowConflict,
+} = require("../services/screenSchedule.service");
 
 // Create a new show
 exports.createShow = async (req, res, next) => {
@@ -123,34 +128,30 @@ exports.createShow = async (req, res, next) => {
         message: "Screen not found in this theatre",
       });
     }
-
-    // Check for overlapping shows
-    const conflictingShow = await Show.findOne({
-      screen: screenId,
-      status: "scheduled",
+    const activeSeatCount = await Seat.countDocuments({
+      screen: screen._id,
       isActive: true,
-      startTime: { $lt: end },
-      endTime: { $gt: start },
     });
-
-    if (conflictingShow) {
+    if (activeSeatCount === 0) {
       return res.status(409).json({
         success: false,
-        message: "Another show is already scheduled during this time",
+        message: "Configure actual seats for this screen before scheduling shows",
       });
     }
 
-    // Create show
-    const show = await Show.create({
-      movie: movieId,
-      theatre: theatreId,
-      screen: screenId,
-      showDate: start,
-      startTime: start,
-      endTime: end,
-      language: language || "Hindi",
-      format: format || "2D",
-      seatPricing,
+    const show = await withScreenScheduleLock(screen._id, async () => {
+      await assertNoShowConflict(screen._id, start, end);
+      return Show.create({
+        movie: movieId,
+        theatre: theatreId,
+        screen: screenId,
+        showDate: start,
+        startTime: start,
+        endTime: end,
+        language: language || "Hindi",
+        format: format || "2D",
+        seatPricing,
+      });
     });
 
     res.status(201).json({
@@ -166,7 +167,7 @@ exports.createShow = async (req, res, next) => {
 // Get available shows for customers
 exports.getAvailableShows = async (req, res, next) => {
   try {
-    const { movieId, city, date } = req.query;
+    const { movieId, city, date, theatreId } = req.query;
 
     const filter = {
       status: "scheduled",
@@ -183,6 +184,16 @@ exports.getAvailableShows = async (req, res, next) => {
       }
 
       filter.movie = movieId;
+    }
+
+    if (theatreId) {
+      if (!require("mongoose").isValidObjectId(theatreId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid theatre ID",
+        });
+      }
+      filter.theatre = theatreId;
     }
 
     if (date) {
@@ -205,24 +216,63 @@ exports.getAvailableShows = async (req, res, next) => {
       };
     }
 
+    if (city !== undefined && typeof city !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "City must be a single text value",
+      });
+    }
+
+    if (city?.trim()) {
+      const cityPattern = new RegExp(
+        `^${city.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+        "i",
+      );
+      const matchingTheatres = await Theatre.find({
+        approvalStatus: "approved",
+        isActive: true,
+        "address.city": cityPattern,
+        ...(theatreId ? { _id: theatreId } : {}),
+      }).distinct("_id");
+      filter.theatre = { $in: matchingTheatres };
+    } else {
+      const verifiedTheatres = await Theatre.distinct("_id", {
+        approvalStatus: "approved",
+        isActive: true,
+        ...(theatreId ? { _id: theatreId } : {}),
+      });
+      filter.theatre = { $in: verifiedTheatres };
+    }
+
+    const activeScreenRecords = await Screen.find({
+      theatre: filter.theatre,
+      isActive: true,
+    }).select("_id theatre");
+    const activeScreenIds = activeScreenRecords.map((screen) => screen._id);
+    const screensWithSeats = await Seat.distinct("screen", {
+      screen: { $in: activeScreenIds },
+      isActive: true,
+    });
+    filter.screen = { $in: screensWithSeats };
+    const screenIdsWithSeats = new Set(screensWithSeats.map(String));
+    const bookableScreenPairs = new Set(
+      activeScreenRecords
+        .filter((screen) => screenIdsWithSeats.has(String(screen._id)))
+        .map((screen) => `${String(screen.theatre)}:${String(screen._id)}`),
+    );
+
     const shows = await Show.find(filter)
       .populate("movie", "title poster durationMinutes certification")
-      .populate("theatre", "name address")
+      .populate("theatre", "name address approvalStatus isActive")
       .populate("screen", "name screenType")
       .sort({ startTime: 1 });
-
-    const filteredShows = city
-      ? shows.filter(
-          (show) =>
-            show.theatre?.address?.city?.toLowerCase() ===
-            city.trim().toLowerCase()
-        )
-      : shows;
+    const bookableShows = shows.filter((show) => show.theatre && show.screen &&
+      bookableScreenPairs.has(`${String(show.theatre._id)}:${String(show.screen._id)}`));
 
     res.json({
       success: true,
-      count: filteredShows.length,
-      shows: filteredShows,
+      count: bookableShows.length,
+      shows: bookableShows,
     });
   } catch (error) {
     next(error);

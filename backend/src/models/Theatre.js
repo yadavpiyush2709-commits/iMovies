@@ -25,6 +25,7 @@ const theatreSchema = new mongoose.Schema(
 
     address: {
       street: { type: String, required: true, trim: true },
+      area: { type: String, default: "", trim: true },
       city: { type: String, required: true, trim: true },
       state: { type: String, required: true, trim: true },
       postalCode: { type: String, required: true, trim: true },

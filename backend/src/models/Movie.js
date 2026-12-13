@@ -3,6 +3,12 @@ const mongoose = require("mongoose");
 
 const movieSchema = new mongoose.Schema(
   {
+    tmdbId: {
+      type: String,
+      trim: true,
+      match: [/^[1-9]\d{0,14}$/, "TMDB ID must be a positive numeric ID"],
+    },
+
     title: {
       type: String,
       required: true,
@@ -97,6 +103,7 @@ const movieSchema = new mongoose.Schema(
   }
 );
 
+movieSchema.index({ tmdbId: 1 }, { unique: true, sparse: true });
 movieSchema.index({ title: "text", description: "text" });
 
 module.exports = mongoose.model("Movie", movieSchema);

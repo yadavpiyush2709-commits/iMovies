@@ -3,6 +3,13 @@ const mongoose = require("mongoose");
 
 const showSchema = new mongoose.Schema(
   {
+    tmdbMovieId: {
+      type: String,
+      trim: true,
+      match: [/^[1-9]\d{0,14}$/, "TMDB movie ID must be a positive numeric ID"],
+      index: true,
+    },
+
     movie: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Movie",

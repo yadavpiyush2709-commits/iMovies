@@ -12,13 +12,7 @@ import {
 } from "react-router-dom";
 import {
   cancelBooking,
-  deleteBooking,
   getBookings,
-  getShowtimes,
-  getTheatres,
-  saveShowtimes,
-  saveTheatres,
-  updateBookingStatus as setStoredBookingStatus,
 } from "./services/demoStore";
 import {
   fetchTmdbMovieCollection,
@@ -28,6 +22,11 @@ import {
   searchTmdbMovies,
 } from "./services/movieApi";
 import { fetchAvailableShows } from "./services/showApi";
+import AdminTheatreManagement from "./pages/AdminTheatreManagement";
+import {
+  TheatreDetailsPage,
+  TheatreDiscoveryPage,
+} from "./pages/TheatreDiscoveryPage";
 import { BookingApiError, fetchShowSeats, lockShowSeats } from "./services/bookingApi";
 import {
   AuthApiError,
@@ -502,7 +501,7 @@ function Header({ profile, onSignOut, isGuest = false, returnTo = "/" }) {
       <nav className={`main-nav ${menuOpen ? "is-open" : ""}`} aria-label="Main navigation">
         <NavLink to="/" end onClick={() => setMenuOpen(false)}>Home</NavLink>
         <Link to="/movies" onClick={() => setMenuOpen(false)}>Movies</Link>
-        <Link to="/#theatres" onClick={() => setMenuOpen(false)}>Theatres</Link>
+        <Link to="/theatres" onClick={() => setMenuOpen(false)}>Theatres</Link>
         {!isGuest && <NavLink to="/my-bookings" onClick={() => setMenuOpen(false)}>My Bookings</NavLink>}
         {!isGuest && profile?.role === "admin" && <NavLink className="admin-nav-link" to="/admin" onClick={() => setMenuOpen(false)}>Manage</NavLink>}
       </nav>
@@ -510,7 +509,7 @@ function Header({ profile, onSignOut, isGuest = false, returnTo = "/" }) {
         <Link className="header-search-link" to="/movies" aria-label="Search movies" onClick={() => setMenuOpen(false)}>
           <Icon name="search" size={17} /><span>Search</span>
         </Link>
-        <Link className="header-location-link" to="/#theatres" aria-label="Find showtimes by city" onClick={() => setMenuOpen(false)}>
+        <Link className="header-location-link" to="/theatres" aria-label="Find theatres by city" onClick={() => setMenuOpen(false)}>
           <Icon name="pin" size={16} /><span>Set city</span>
         </Link>
       </div>
@@ -2924,136 +2923,6 @@ function ProfilePage({ profile, token, onProfileChange }) {
   );
 }
 
-function AdminPage({ movies }) {
-  const [theatres, setTheatresState] = useState(getTheatres());
-  const [showtimes, setShowtimesState] = useState(getShowtimes());
-  const [bookings, setBookingsState] = useState(getBookings());
-  const [theatreName, setTheatreName] = useState("");
-  const [theatreLocation, setTheatreLocation] = useState("");
-  const [showtimeDraft, setShowtimeDraft] = useState("");
-  const [editingTheatre, setEditingTheatre] = useState("");
-  const [theatreNameDraft, setTheatreNameDraft] = useState("");
-  const [theatreLocationDraft, setTheatreLocationDraft] = useState("");
-  const [editingShowtime, setEditingShowtime] = useState("");
-  const [notice, setNotice] = useState("");
-
-  function refreshNotice(message) {
-    setNotice(message);
-    window.setTimeout(() => setNotice(""), 3000);
-  }
-
-  function addTheatre(event) {
-    event.preventDefault();
-    const next = [{ id: `${theatreName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`, name: theatreName.trim(), location: theatreLocation.trim(), formats: "Standard · Digital" }, ...theatres];
-    saveTheatres(next);
-    setTheatresState(next);
-    setTheatreName("");
-    setTheatreLocation("");
-    refreshNotice("Theatre added.");
-  }
-
-  function removeTheatre(id) {
-    const next = theatres.filter((theatre) => theatre.id !== id);
-    saveTheatres(next);
-    setTheatresState(next);
-    refreshNotice("Theatre removed.");
-  }
-
-  function beginEditTheatre(theatre) {
-    setEditingTheatre(theatre.id);
-    setTheatreNameDraft(theatre.name);
-    setTheatreLocationDraft(theatre.location);
-  }
-
-  function updateTheatre(event, id) {
-    event.preventDefault();
-    const next = theatres.map((theatre) => theatre.id === id
-      ? { ...theatre, name: theatreNameDraft.trim(), location: theatreLocationDraft.trim() }
-      : theatre);
-    saveTheatres(next);
-    setTheatresState(next);
-    setEditingTheatre("");
-    refreshNotice("Theatre details updated.");
-  }
-
-  function addShowtime(event) {
-    event.preventDefault();
-    const next = [...new Set([...showtimes, showtimeDraft.trim()])];
-    saveShowtimes(next);
-    setShowtimesState(next);
-    setShowtimeDraft("");
-    refreshNotice("Showtime added.");
-  }
-
-  function removeShowtime(time) {
-    const next = showtimes.filter((item) => item !== time);
-    saveShowtimes(next);
-    setShowtimesState(next);
-    refreshNotice("Showtime removed.");
-  }
-
-  function updateShowtime(event, previousTime) {
-    event.preventDefault();
-    const nextTime = showtimeDraft.trim();
-    const next = [...new Set(showtimes.map((time) => time === previousTime ? nextTime : time))];
-    saveShowtimes(next);
-    setShowtimesState(next);
-    setEditingShowtime("");
-    setShowtimeDraft("");
-    refreshNotice("Showtime updated.");
-  }
-
-  function updateBookingStatus(id, status) {
-    setStoredBookingStatus(id, status);
-    setBookingsState(getBookings());
-    refreshNotice(`Booking ${status.toLowerCase()}.`);
-  }
-
-  function removeBooking(id) {
-    deleteBooking(id);
-    setBookingsState(getBookings());
-    refreshNotice("Booking record removed.");
-  }
-
-  return (
-    <main className="admin-page">
-      <div className="admin-heading"><div><span className="section-kicker">THE HOUSE, BEHIND THE SCENES</span><h1>Control <em>room.</em></h1><p>Manage your catalogue, screens, showtimes, and bookings.</p></div><span className="admin-demo-chip">LOCAL DEMO MODE</span></div>
-      {notice && <div className="inline-notice" role="status">{notice}</div>}
-      <div className="admin-stats"><StatCard label="MOVIES" value={movies.length} detail="In your catalogue" /><StatCard label="THEATRES" value={theatres.length} detail="Available locations" /><StatCard label="SHOWTIMES" value={showtimes.length} detail="Across your screens" /><StatCard label="BOOKINGS" value={bookings.filter((booking) => booking.status !== "Cancelled").length} detail="Confirmed tickets" /></div>
-      <section className="admin-panel">
-        <div className="panel-heading">
-          <div>
-            <span className="section-kicker">CATALOGUE</span>
-            <h2>Movie records</h2>
-          </div>
-        </div>
-        <p className="admin-footnote">Where a TMDB match exists, movie metadata comes from TMDB. Local showtimes and ticket availability are managed separately.</p>
-        {movies.length
-          ? <div className="admin-table">{movies.map((movie) => (
-            <div className="admin-row" key={movie.id}>
-              {movie.image && <img className="admin-movie-thumb" src={movie.image} alt="" loading="lazy" />}
-              <div className="admin-row-copy">
-                <strong>{movie.title}</strong>
-                <span>{[movie.genre, movie.release].filter(Boolean).join(" · ")}</span>
-              </div>
-            </div>
-          ))}</div>
-          : <div className="empty-inline">No locally managed movie records are available.</div>}
-      </section>
-      <div className="admin-columns">
-        <section className="admin-panel"><div className="panel-heading"><div><span className="section-kicker">LOCATIONS</span><h2>Theatre management</h2></div></div><form className="admin-stacked-form" onSubmit={addTheatre}><input value={theatreName} onChange={(event) => setTheatreName(event.target.value)} required placeholder="Theatre name" /><input value={theatreLocation} onChange={(event) => setTheatreLocation(event.target.value)} required placeholder="Neighbourhood" /><button className="button button-subtle" type="submit"><Icon name="plus" size={15} /> Add theatre</button></form>{theatres.map((theatre) => <div className="simple-admin-row" key={theatre.id}>{editingTheatre === theatre.id ? <form className="theatre-row-edit" onSubmit={(event) => updateTheatre(event, theatre.id)}><input aria-label={`Edit ${theatre.name} name`} value={theatreNameDraft} onChange={(event) => setTheatreNameDraft(event.target.value)} required /><input aria-label={`Edit ${theatre.name} location`} value={theatreLocationDraft} onChange={(event) => setTheatreLocationDraft(event.target.value)} required /><button className="text-button" type="submit">Save</button></form> : <div><strong>{theatre.name}</strong><span>{theatre.location} · {theatre.formats}</span></div>}<button className="text-button admin-edit-action" type="button" onClick={() => editingTheatre === theatre.id ? setEditingTheatre("") : beginEditTheatre(theatre)}>{editingTheatre === theatre.id ? "Close" : "Edit"}</button><button className="icon-button danger-icon" type="button" aria-label={`Remove ${theatre.name}`} onClick={() => removeTheatre(theatre.id)}><Icon name="trash" size={15} /></button></div>)}</section>
-        <section className="admin-panel"><div className="panel-heading"><div><span className="section-kicker">THE DAILY SCHEDULE</span><h2>Showtime management</h2></div></div><form className="admin-stacked-form showtime-add-form" onSubmit={addShowtime}><input value={showtimeDraft} onChange={(event) => setShowtimeDraft(event.target.value)} required placeholder="Example: 9:15 PM" /><button className="button button-subtle" type="submit"><Icon name="plus" size={15} /> Add time</button></form><div className="admin-time-list">{showtimes.map((time) => editingShowtime === time ? <form className="admin-time-edit" key={time} onSubmit={(event) => updateShowtime(event, time)}><input aria-label={`Edit showtime ${time}`} value={showtimeDraft} onChange={(event) => setShowtimeDraft(event.target.value)} required /><button type="submit">Save</button></form> : <span className="admin-time" key={time}>{time}<button type="button" aria-label={`Edit ${time}`} onClick={() => { setEditingShowtime(time); setShowtimeDraft(time); }}><span className="sr-only">Edit</span>✎</button><button type="button" aria-label={`Remove ${time}`} onClick={() => removeShowtime(time)}><Icon name="close" size={12} /></button></span>)}</div></section>
-      </div>
-      <section className="admin-panel admin-bookings"><div className="panel-heading"><div><span className="section-kicker">BOX OFFICE</span><h2>Booking management</h2></div></div>{bookings.length ? bookings.map((booking) => <div className="admin-row booking-admin-row" key={booking.id}><div className="admin-row-copy"><strong>{booking.movieTitle}</strong><span>{booking.name || booking.email} · {booking.theatreName} · {booking.showDate}, {booking.showtime} · Seats {booking.seats.join(", ")}</span></div><span className={`status-pill ${booking.status.toLowerCase()}`}>{booking.status}</span>{booking.status !== "Cancelled" && <button className="text-button cancel-action" type="button" onClick={() => updateBookingStatus(booking.id, "Cancelled")}>Cancel</button>}<button className="icon-button danger-icon" type="button" aria-label={`Remove booking ${booking.id}`} onClick={() => removeBooking(booking.id)}><Icon name="trash" size={14} /></button></div>) : <div className="empty-inline">Confirmed customer bookings will appear here.</div>}</section>
-      <p className="admin-footnote">Changes are saved to this browser only. Connect an authenticated server before using this dashboard for a live cinema.</p>
-    </main>
-  );
-}
-
-function StatCard({ label, value, detail }) {
-  return <article className="stat-card"><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>;
-}
-
 function NotFound() {
   return <main className="content-page not-found"><span className="section-kicker">THIS SCREEN IS EMPTY</span><h1>We couldn't find that <em>story.</em></h1><p>That page may have moved. The movies are still playing.</p><Link className="button button-primary" to="/">Back to movies <Icon name="arrow" size={15} /></Link></main>;
 }
@@ -3355,6 +3224,8 @@ function AppContent() {
           <Route path="/" element={catalogueUnavailable ? catalogueStatus : <HomePage {...homeProps} />} />
           <Route path="/movies" element={<MovieCataloguePage movies={catalogue.movies} categories={catalogue.categories} discoveryLoading={discoveryLoading} discoveryError={discoveryError} discoveryWarnings={movieDiscovery?.warnings || []} bookableMovieIds={bookableMovieIds} />} />
           <Route path="/movies/:movieId" element={<MovieDetailsPage movies={catalogue.movies} localMovies={movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} />} />
+          <Route path="/theatres" element={<TheatreDiscoveryPage />} />
+          <Route path="/theatres/:theatreId" element={<TheatreDetailsPage />} />
           <Route
             path="/book/:movieId"
             element={<BookingPage movies={movies} catalogueMovies={catalogue.movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} isGuest onRequireLogin={requestLogin} />}
@@ -3377,6 +3248,8 @@ function AppContent() {
         <Route path="/" element={catalogueUnavailable ? catalogueStatus : <HomePage {...homeProps} />} />
         <Route path="/movies" element={<MovieCataloguePage movies={catalogue.movies} categories={catalogue.categories} discoveryLoading={discoveryLoading} discoveryError={discoveryError} discoveryWarnings={movieDiscovery?.warnings || []} bookableMovieIds={bookableMovieIds} />} />
         <Route path="/movies/:movieId" element={<MovieDetailsPage movies={catalogue.movies} localMovies={movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} />} />
+        <Route path="/theatres" element={<TheatreDiscoveryPage />} />
+        <Route path="/theatres/:theatreId" element={<TheatreDetailsPage />} />
         <Route path="/book/:movieId" element={<BookingPage movies={movies} catalogueMovies={catalogue.movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} profile={session.user} token={session.token} />} />
         <Route path="/my-bookings" element={<BookingsPage movies={movies} profile={session.user} />} />
         <Route path="/profile" element={<ProfilePage profile={session.user} token={session.token} onProfileChange={handleProfileChange} />} />
@@ -3397,7 +3270,7 @@ function AppContent() {
         <Route
           path="/admin"
           element={session.user.role === "admin"
-            ? <AdminPage movies={catalogue.movies.filter((movie) => !movie.isTmdb)} />
+            ? <AdminTheatreManagement token={session.token} />
             : <Navigate to="/" replace />}
         />
         <Route path="*" element={<NotFound />} />

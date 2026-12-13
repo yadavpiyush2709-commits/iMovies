@@ -41,6 +41,17 @@ const screenSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+
+    scheduleLockToken: {
+      type: String,
+      select: false,
+    },
+
+    scheduleLockExpiresAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
   },
   {
     timestamps: true,

@@ -57,8 +57,10 @@ exports.approveTheatre = async (req, res, next) => {
 
     await theatre.save();
 
-    owner.role = "theatre_owner";
-    await owner.save();
+    if (owner.role !== "admin") {
+      owner.role = "theatre_owner";
+      await owner.save();
+    }
 
     res.json({
       success: true,
