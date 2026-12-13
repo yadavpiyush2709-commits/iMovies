@@ -6,16 +6,25 @@ module.exports = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    const bearerToken = typeof authHeader === "string"
+      ? /^Bearer ([^\s]+)$/i.exec(authHeader)
+      : null;
+    if (!bearerToken) {
       return res.status(401).json({
         success: false,
         message: "Authentication required",
       });
     }
 
-    const token = authHeader.split(" ")[1];
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(bearerToken[1], process.env.JWT_SECRET, {
+      algorithms: ["HS256"],
+    });
+    if (typeof decoded.id !== "string" || !decoded.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired authentication token",
+      });
+    }
 
     const user = await User.findById(decoded.id);
 

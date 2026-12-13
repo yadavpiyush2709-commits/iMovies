@@ -591,6 +591,33 @@ function LoginPromptPage({ returnTo }) {
   );
 }
 
+function AdminAccessDeniedPage({ needsLogin = false }) {
+  return (
+    <main className="auth-page auth-page-single login-required-page">
+      <section className="auth-card auth-card-recovery">
+        <span className="section-kicker">ADMINISTRATION</span>
+        <h2>Administrator access required</h2>
+        <p>
+          {needsLogin
+            ? "Sign in with an authorized administrator account to continue."
+            : "Your account is not authorized to access administration."}
+        </p>
+        <div className="login-required-actions">
+          {needsLogin ? (
+            <Link className="button button-primary" to={getAuthPath("/sign-in", "/admin")}>
+              Administrator sign in
+            </Link>
+          ) : (
+            <Link className="button button-primary" to="/">
+              Return to Tesseract Films
+            </Link>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
+
 function Footer() {
   return (
     <footer className="site-footer">
@@ -3179,6 +3206,14 @@ function AppContent() {
   }
 
   if (!session) {
+    if (location.pathname === "/admin") {
+      return (
+        <div className="app-shell">
+          <AdminAccessDeniedPage needsLogin />
+        </div>
+      );
+    }
+
     if (location.pathname === "/sign-in" || location.pathname === "/register") {
       return (
         <div className="app-shell">
@@ -3232,7 +3267,7 @@ function AppContent() {
           />
           <Route path="/my-bookings" element={<LoginPromptPage returnTo={currentReturnTo} />} />
           <Route path="/profile" element={<LoginPromptPage returnTo={currentReturnTo} />} />
-          <Route path="/admin" element={<LoginPromptPage returnTo={currentReturnTo} />} />
+          <Route path="/admin" element={<AdminAccessDeniedPage needsLogin />} />
           <Route path="/login-required" element={<LoginPromptPage returnTo={location.state?.returnTo} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -3271,7 +3306,7 @@ function AppContent() {
           path="/admin"
           element={session.user.role === "admin"
             ? <AdminTheatreManagement token={session.token} />
-            : <Navigate to="/" replace />}
+            : <AdminAccessDeniedPage />}
         />
         <Route path="*" element={<NotFound />} />
       </Routes>

@@ -122,10 +122,13 @@ describe("registration and OTP verification", () => {
   test("creates a pending account and requests both OTP deliveries without returning either code", async () => {
     const res = createResponse();
 
-    await registration.register({ body: validRegistration() }, res, jest.fn());
+    await registration.register({
+      body: { ...validRegistration(), role: "admin" },
+    }, res, jest.fn());
 
     const user = User.mock.instances[0];
     expect(res.statusCode).toBe(201);
+    expect(user.role).toBe("customer");
     expect(user.registrationStatus).toBe("pending");
     expect(user.isActive).toBe(false);
     expect(user.emailVerified).toBe(false);

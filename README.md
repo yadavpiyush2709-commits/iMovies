@@ -10,6 +10,12 @@ Movie records served by MongoDB retain their existing IDs and show relationships
 
 The theatre directory separates public location discovery from bookable partner inventory. OpenStreetMap results are unverified and never create MongoDB records or booking options. Only active, approved MongoDB theatres with active screens, real seat records, and scheduled shows are eligible for bookings. `/admin` theatre management is restricted to authenticated users with the `admin` role. Theatre removal archives the record and show removal cancels it, preserving historical bookings.
 
+## Administration Security
+
+Every request under `/api/admin` passes through authentication and an admin-role check before any route handler. Authentication verifies HS256 JWTs and reloads the active user's current role from MongoDB; role claims in a token are not trusted. Public registration always assigns `customer`, even if a request includes a different role, and there is no public role-promotion endpoint. An authorized database operator can provision an existing active account directly in MongoDB, for example `db.users.updateOne({ email: "admin@example.com", isActive: true }, { $set: { role: "admin" } }, { upsert: false })`. Verify that exactly one existing user matched; never grant admin by changing client state or adding an HTTP role-update route. The frontend also gates `/admin`, but backend authorization remains authoritative.
+
+The former theatre-owner write routes for theatre applications, screens, seats, and shows are not exposed; theatre inventory changes go through the admin API. Customer booking/payment endpoints remain limited to the authenticated customer's own seat holds and payment orders. There are currently no admin booking-management or website-settings mutation endpoints; any future administrative endpoints must be added under `/api/admin`, where the router-level guard applies automatically. Login, password-reset, and verification-code endpoints have rate limits.
+
 Start the frontend from the `frontend` folder with `npm run dev`. Routes include `/`, `/movies`, `/movies/:movieId`, `/book/:movieId`, `/my-bookings`, `/sign-in`, and `/admin`.
 
 Theatre discovery and partner routes are `/theatres` and `/theatres/:theatreId`.

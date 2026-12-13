@@ -28,146 +28,52 @@ const {
 } = require("../controllers/adminTheatre.controller");
 const router = express.Router();
 
-// Verify admin access
-router.get(
-  "/access-check",
-  authMiddleware,
-  authorize("admin"),
-  (req, res) => {
-    res.json({
-      success: true,
-      message: "Admin access verified",
-      user: req.user,
-    });
-  }
-);
+router.use(authMiddleware, authorize("admin"));
+
+router.get("/access-check", (req, res) => {
+  res.json({
+    success: true,
+    message: "Admin access verified",
+    user: req.user,
+  });
+});
 
 // View pending theatre applications
-router.get(
-  "/theatres/pending",
-  authMiddleware,
-  authorize("admin"),
-  getPendingTheatres
-);
+router.get("/theatres/pending", getPendingTheatres);
 
-router.get(
-  "/theatres",
-  authMiddleware,
-  authorize("admin"),
-  listTheatres
-);
+router.get("/theatres", listTheatres);
 
-router.post(
-  "/theatres",
-  authMiddleware,
-  authorize("admin"),
-  createTheatre
-);
+router.post("/theatres", createTheatre);
 
-router.patch(
-  "/theatres/:theatreId",
-  authMiddleware,
-  authorize("admin"),
-  updateTheatre
-);
+router.patch("/theatres/:theatreId", updateTheatre);
 
-router.patch(
-  "/theatres/:theatreId/status",
-  authMiddleware,
-  authorize("admin"),
-  setTheatreStatus
-);
+router.patch("/theatres/:theatreId/status", setTheatreStatus);
 
-router.delete(
-  "/theatres/:theatreId",
-  authMiddleware,
-  authorize("admin"),
-  archiveTheatre
-);
+router.delete("/theatres/:theatreId", archiveTheatre);
 
-router.get(
-  "/theatres/:theatreId/screens",
-  authMiddleware,
-  authorize("admin"),
-  listScreens
-);
+router.get("/theatres/:theatreId/screens", listScreens);
 
-router.post(
-  "/theatres/:theatreId/screens",
-  authMiddleware,
-  authorize("admin"),
-  createScreen
-);
+router.post("/theatres/:theatreId/screens", createScreen);
 
-router.patch(
-  "/screens/:screenId",
-  authMiddleware,
-  authorize("admin"),
-  updateScreen
-);
+router.patch("/screens/:screenId", updateScreen);
 
-router.get(
-  "/screens/:screenId/seats",
-  authMiddleware,
-  authorize("admin"),
-  listScreenSeats
-);
+router.get("/screens/:screenId/seats", listScreenSeats);
 
-router.patch(
-  "/screens/:screenId/seats/:seatId",
-  authMiddleware,
-  authorize("admin"),
-  updateSeatCategory
-);
+router.patch("/screens/:screenId/seats/:seatId", updateSeatCategory);
 
-router.get(
-  "/shows",
-  authMiddleware,
-  authorize("admin"),
-  listShows
-);
+router.get("/shows", listShows);
 
-router.post(
-  "/shows",
-  authMiddleware,
-  authorize("admin"),
-  createShow
-);
+router.post("/shows", createShow);
 
-router.patch(
-  "/shows/:showId",
-  authMiddleware,
-  authorize("admin"),
-  updateShow
-);
+router.patch("/shows/:showId", updateShow);
 
-router.delete(
-  "/shows/:showId",
-  authMiddleware,
-  authorize("admin"),
-  cancelShow
-);
+router.delete("/shows/:showId", cancelShow);
 
 // Approve theatre application
-router.patch(
-  "/theatres/:id/approve",
-  authMiddleware,
-  authorize("admin"),
-  approveTheatre
-);
+router.patch("/theatres/:id/approve", approveTheatre);
 
 // Reject theatre application
-router.patch(
-  "/theatres/:id/reject",
-  authMiddleware,
-  authorize("admin"),
-  rejectTheatre
-);
+router.patch("/theatres/:id/reject", rejectTheatre);
 // Create a new movie
-router.post(
-  "/movies",
-  authMiddleware,
-  authorize("admin"),
-  createMovie
-);
+router.post("/movies", createMovie);
 module.exports = router;
