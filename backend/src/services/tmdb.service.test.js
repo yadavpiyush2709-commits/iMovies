@@ -35,7 +35,7 @@ describe("TMDB movie normalization", () => {
     });
   });
 
-  test("does not display ratings without enough real votes or valid scores", () => {
+  test("preserves valid TMDB ratings and rejects scores outside TMDB's range", () => {
     const baseMovie = {
       id: 102,
       title: "Low Vote Film",
@@ -48,7 +48,7 @@ describe("TMDB movie normalization", () => {
       backdropSize: "w1280",
     };
 
-    expect(normalizeMovie(baseMovie, new Map(), imageConfiguration).rating).toBeNull();
+    expect(normalizeMovie(baseMovie, new Map(), imageConfiguration).rating).toBe(9.1);
     expect(normalizeMovie({
       ...baseMovie,
       vote_count: 25,
@@ -88,6 +88,19 @@ describe("TMDB movie normalization", () => {
           { site: "YouTube", type: "Teaser", official: true, key: "teaser-key", name: "Teaser" },
         ],
       },
+      images: {
+        posters: [{ file_path: "/poster-gallery.jpg" }],
+        backdrops: [{ file_path: "/backdrop-gallery.jpg" }],
+      },
+      recommendations: {
+        results: [{
+          id: 301,
+          title: "Recommended film",
+          poster_path: "/recommended.jpg",
+          vote_average: 7.1,
+          vote_count: 70,
+        }],
+      },
       credits: {
         cast: Array.from({ length: 14 }, (_, index) => ({ name: `Actor ${index + 1}`, character: "Character" })),
         crew: [{ job: "Director", name: "Director Name" }],
@@ -105,9 +118,18 @@ describe("TMDB movie normalization", () => {
     });
     expect(details.trailers).toEqual([{
       name: "Official trailer",
+      key: "valid-key-123",
+      embedUrl: "https://www.youtube-nocookie.com/embed/valid-key-123",
       url: "https://www.youtube.com/watch?v=valid-key-123",
     }]);
     expect(details.cast).toHaveLength(12);
+    expect(details.posters).toEqual(["https://image.tmdb.org/t/p/w500/poster-gallery.jpg"]);
+    expect(details.backdrops).toEqual(["https://image.tmdb.org/t/p/w1280/backdrop-gallery.jpg"]);
+    expect(details.recommendations[0]).toMatchObject({
+      tmdbId: "301",
+      title: "Recommended film",
+      poster: "https://image.tmdb.org/t/p/w500/recommended.jpg",
+    });
   });
 
   test("reports missing TMDB credentials explicitly", async () => {

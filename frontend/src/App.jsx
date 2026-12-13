@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   BrowserRouter,
   Link,
@@ -16,15 +16,16 @@ import {
   getBookings,
   getShowtimes,
   getTheatres,
-  saveMovies,
   saveShowtimes,
   saveTheatres,
   updateBookingStatus as setStoredBookingStatus,
 } from "./services/demoStore";
 import {
+  fetchTmdbMovieCollection,
   fetchMovieDiscovery,
   fetchMovies,
   fetchTmdbMovieDetails,
+  searchTmdbMovies,
 } from "./services/movieApi";
 import { fetchAvailableShows } from "./services/showApi";
 import { BookingApiError, fetchShowSeats, lockShowSeats } from "./services/bookingApi";
@@ -44,7 +45,6 @@ import {
   verifyRegistrationOtp,
 } from "./services/authApi";
 
-const genres = ["All genres", "Action", "Adventure", "Drama", "Sci-Fi", "Thriller"];
 const PENDING_REGISTRATION_SESSION_KEY = "tesseract.films.pending-registration.v1";
 const releaseLabels = {
   now_showing: "Now Showing",
@@ -55,12 +55,25 @@ const discoveryCategories = [
   { key: "trending", title: "Trending Movies" },
   { key: "popular", title: "Popular Movies" },
   { key: "topRated", title: "Top Rated Movies" },
-  { key: "nowPlaying", title: "TMDB Now Playing" },
-  { key: "upcoming", title: "TMDB Upcoming" },
+  { key: "nowPlaying", title: "Now Playing · TMDB" },
+  { key: "upcoming", title: "Coming Soon · TMDB" },
   { key: "bollywood", title: "Bollywood Movies" },
   { key: "hollywood", title: "Hollywood Movies" },
   { key: "indianCinema", title: "Indian Cinema" },
   { key: "recentlyReleased", title: "Recently Released" },
+];
+const tmdbCollectionByCategory = {
+  nowPlaying: "now-playing",
+  upcoming: "upcoming",
+  popular: "popular",
+  topRated: "top-rated",
+};
+const tmdbRegions = [
+  { code: "IN", label: "India", language: "en-IN" },
+  { code: "US", label: "United States", language: "en-US" },
+  { code: "GB", label: "United Kingdom", language: "en-GB" },
+  { code: "CA", label: "Canada", language: "en-CA" },
+  { code: "AU", label: "Australia", language: "en-AU" },
 ];
 const EMPTY_MOVIE_IDS = new Set();
 
@@ -102,6 +115,7 @@ function mapTmdbMovie(movie) {
     tmdbId: String(movie.tmdbId),
     isTmdb: true,
     title: movie.title,
+    originalTitle: movie.originalTitle || "",
     image: getSafeExternalUrl(movie.poster),
     backdrop: getSafeExternalUrl(movie.backdrop),
     trailerUrl: "",
@@ -123,6 +137,131 @@ function mapTmdbMovie(movie) {
   };
 }
 
+function getTmdbRegion(code) {
+  return tmdbRegions.find((region) => region.code === code) || tmdbRegions[0];
+}
+
+function mapTmdbCollectionMovies(collectionMovies, catalogueMovies) {
+  const catalogueByTmdbId = new Map(
+    catalogueMovies
+      .filter((movie) => movie.tmdbId)
+      .map((movie) => [String(movie.tmdbId), movie]),
+  );
+  return collectionMovies.map((movie) =>
+    catalogueByTmdbId.get(String(movie.tmdbId)) || mapTmdbMovie(movie));
+}
+
+const EMPTY_TMDB_COLLECTION = {
+  movies: [],
+  page: 0,
+  totalPages: 0,
+  totalResults: 0,
+  loading: true,
+  loadingMore: false,
+  error: "",
+};
+
+function useTmdbMovieCollection(collection, region, catalogueMovies) {
+  const [data, setData] = useState(EMPTY_TMDB_COLLECTION);
+  const [requestVersion, setRequestVersion] = useState(0);
+  const catalogueMoviesRef = useRef(catalogueMovies);
+  const dataRef = useRef(data);
+  const generationRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  catalogueMoviesRef.current = catalogueMovies;
+  dataRef.current = data;
+
+  useEffect(() => {
+    let active = true;
+    const generation = generationRef.current + 1;
+    generationRef.current = generation;
+    loadingMoreRef.current = false;
+    setData({ ...EMPTY_TMDB_COLLECTION, loading: true });
+
+    fetchTmdbMovieCollection(collection, 1, region.code, region.language)
+      .then((result) => {
+        if (!active) return;
+        setData({
+          movies: mapTmdbCollectionMovies(result.movies, catalogueMoviesRef.current),
+          page: result.page,
+          totalPages: result.totalPages,
+          totalResults: result.totalResults,
+          loading: false,
+          loadingMore: false,
+          error: "",
+        });
+      })
+      .catch((error) => {
+        if (!active) return;
+        setData({
+          ...EMPTY_TMDB_COLLECTION,
+          loading: false,
+          error: error instanceof Error ? error.message : "TMDB movie data is unavailable.",
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [collection, region.code, region.language, requestVersion]);
+
+  async function loadMore() {
+    const current = dataRef.current;
+    if (
+      loadingMoreRef.current ||
+      current.loading ||
+      current.page >= current.totalPages
+    ) return;
+
+    const generation = generationRef.current;
+    const nextPage = current.page + 1;
+    loadingMoreRef.current = true;
+    setData((previous) => ({ ...previous, loadingMore: true, error: "" }));
+    try {
+      const result = await fetchTmdbMovieCollection(
+        collection,
+        nextPage,
+        region.code,
+        region.language,
+      );
+      if (generation !== generationRef.current) return;
+      const mappedMovies = mapTmdbCollectionMovies(result.movies, catalogueMoviesRef.current);
+      setData((previous) => {
+        const seen = new Set(previous.movies.map((movie) => String(movie.tmdbId || movie.id)));
+        return {
+          ...previous,
+          movies: [
+            ...previous.movies,
+            ...mappedMovies.filter((movie) => !seen.has(String(movie.tmdbId || movie.id))),
+          ],
+          page: result.page,
+          totalPages: result.totalPages,
+          totalResults: result.totalResults,
+          error: "",
+        };
+      });
+    } catch (error) {
+      if (generation === generationRef.current) {
+        setData((previous) => ({
+          ...previous,
+          error: error instanceof Error ? error.message : "More TMDB movies could not be loaded.",
+        }));
+      }
+    } finally {
+      if (generation === generationRef.current) {
+        loadingMoreRef.current = false;
+        setData((previous) => ({ ...previous, loadingMore: false }));
+      }
+    }
+  }
+
+  function retry() {
+    setRequestVersion((version) => version + 1);
+  }
+
+  return { ...data, loadMore, retry };
+}
+
 function getMovieMatchKey(movie) {
   const title = movie.title?.trim().toLocaleLowerCase("en");
   if (!title || !movie.year) return "";
@@ -133,9 +272,12 @@ function getMovieTitleKey(movie) {
   return movie.title?.trim().toLocaleLowerCase("en") || "";
 }
 
-function mergeMovieCatalogues(localMovies, discovery) {
+function mergeMovieCatalogues(localMovies, discovery, bookableMovieIds = EMPTY_MOVIE_IDS) {
   if (!discovery?.movies || !discovery?.categories) {
-    return { movies: localMovies, categories: {} };
+    return {
+      movies: localMovies.filter((movie) => bookableMovieIds.has(movie.id)),
+      categories: {},
+    };
   }
 
   const tmdbMovies = discovery.movies.map(mapTmdbMovie);
@@ -175,20 +317,24 @@ function mergeMovieCatalogues(localMovies, discovery) {
         ? uniqueTitleMatches.find((candidate) => !matchedTmdbIds.has(candidate.tmdbId))
         : null
     );
-    if (!match) return localMovie;
+    if (!match) return bookableMovieIds.has(localMovie.id) ? localMovie : null;
 
     matchedTmdbIds.add(match.tmdbId);
     tmdbIdToMovieId.set(match.tmdbId, localMovie.id);
     return {
       ...localMovie,
-      image: match.image || localMovie.image,
-      backdrop: match.backdrop || localMovie.backdrop,
-      genres: localMovie.genres.length ? localMovie.genres : match.genres,
-      genre: localMovie.genre || match.genre,
-      language: localMovie.language === "Not specified" ? match.language : localMovie.language,
-      synopsis: localMovie.synopsis || match.synopsis,
-      year: localMovie.year || match.year,
-      releaseDate: localMovie.releaseDate || match.releaseDate,
+      title: match.title,
+      originalTitle: match.originalTitle,
+      image: match.image,
+      backdrop: match.backdrop,
+      genres: match.genres,
+      genre: match.genre,
+      language: match.language,
+      synopsis: match.synopsis,
+      duration: "",
+      year: match.year,
+      releaseDate: match.releaseDate,
+      release: "TMDB Catalogue",
       tmdbId: match.tmdbId,
       tmdbRating: match.tmdbRating,
       tmdbVoteCount: match.tmdbVoteCount,
@@ -196,7 +342,7 @@ function mergeMovieCatalogues(localMovies, discovery) {
   });
 
   const movies = [
-    ...mergedLocalMovies,
+    ...mergedLocalMovies.filter(Boolean),
     ...tmdbMovies.filter((movie) => !matchedTmdbIds.has(movie.tmdbId)),
   ];
   const categories = Object.fromEntries(
@@ -456,8 +602,12 @@ function Footer() {
   );
 }
 
-function MovieCard({ movie, hasShows = false }) {
+function MovieCard({ movie, hasShows = false, statusLabel = "", showOverview = false }) {
   const [failedPoster, setFailedPoster] = useState("");
+  const releaseDateLabel = movie.releaseDate && !Number.isNaN(new Date(movie.releaseDate).getTime())
+    ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(movie.releaseDate))
+    : movie.year;
+  const posterStatus = statusLabel || (movie.release !== "TMDB Catalogue" ? movie.release : "");
 
   return (
     <article className="movie-card">
@@ -466,15 +616,18 @@ function MovieCard({ movie, hasShows = false }) {
           {movie.image && failedPoster !== movie.image
             ? <img className="movie-poster-image" src={movie.image} alt={`${movie.title} poster`} loading="lazy" decoding="async" onError={() => setFailedPoster(movie.image)} />
             : <div className="poster-unavailable"><Icon name="film" size={22} /><span>Poster artwork unavailable</span></div>}
-          <span className={`poster-status ${movie.release === "Coming Soon" ? "is-upcoming" : ""}`}>{movie.release}</span>
+          {posterStatus && (
+            <span className={`poster-status ${posterStatus === "COMING SOON" || posterStatus === "Coming Soon" ? "is-upcoming" : ""}`}>{posterStatus}</span>
+          )}
           {movie.certification && <span className="poster-certification">{movie.certification}</span>}
         </div>
       </Link>
       <div className="movie-card-copy">
         <h3>{movie.title}</h3>
-        <p>{[movie.year, movie.genres.join(" · ") || movie.genre, movie.duration].filter(Boolean).join(" · ")}</p>
+        <p>{[releaseDateLabel, movie.genres.join(" · ") || movie.genre, movie.duration].filter(Boolean).join(" · ")}</p>
+        {showOverview && movie.synopsis && <p className="movie-card-overview">{movie.synopsis}</p>}
         <div className="movie-card-meta">
-          <span>{movie.language}{movie.label ? ` · ${movie.label}` : ""}</span>
+          {(movie.language || movie.label) && <span>{[movie.language, movie.label].filter(Boolean).join(" · ")}</span>}
           {movie.tmdbRating !== null && movie.tmdbRating !== undefined && (
             <span className="tmdb-rating">TMDB {movie.tmdbRating.toFixed(1)}/10 · {formatVoteCount(movie.tmdbVoteCount)} votes</span>
           )}
@@ -509,6 +662,72 @@ function MovieRail({ title, movies, bookableMovieIds, id, category }) {
       {movies.length
         ? <div className="movie-row">{movies.map((movie) => <MovieCard key={movie.id} movie={movie} hasShows={bookableMovieIds?.has(movie.id) || false} />)}</div>
         : <div className="empty-panel movie-catalogue-empty"><h3>No movies listed here right now</h3><p>Check back later for updates to the cinema catalogue.</p></div>}
+    </section>
+  );
+}
+
+function TmdbCollectionRail({
+  title,
+  categoryKey,
+  region,
+  data,
+  bookableMovieIds,
+}) {
+  const categoryLabel = categoryKey === "nowPlaying" ? "NOW PLAYING" : "COMING SOON";
+  const categoryQuery = new URLSearchParams({
+    category: categoryKey,
+    region: region.code,
+  });
+
+  return (
+    <section className="movie-rail tmdb-collection-rail" id={categoryKey}>
+      <div className="rail-heading">
+        <div>
+          <span className="section-kicker">TMDB · {region.label.toUpperCase()} RELEASES</span>
+          <h2>{title}</h2>
+        </div>
+        <Link className="rail-action" to={`/movies?${categoryQuery}`}>
+          View all <Icon name="arrow" size={14} />
+        </Link>
+      </div>
+      {data.error && (
+        <div className="tmdb-collection-error" role="alert">
+          <span>{data.error}</span>
+          {!data.movies.length && <button type="button" onClick={data.retry}>Try again</button>}
+        </div>
+      )}
+      {data.loading && !data.movies.length && (
+        <p className="tmdb-collection-state" role="status">Loading {title.toLowerCase()} from TMDB…</p>
+      )}
+      {!data.loading && !data.error && !data.movies.length && (
+        <div className="empty-panel movie-catalogue-empty" role="status">
+          <h3>No movies listed right now.</h3>
+          <p>Check back later for updates to the cinema catalog.</p>
+        </div>
+      )}
+      {data.movies.length > 0 && (
+        <div className="movie-row">
+          {data.movies.map((movie) => (
+            <MovieCard
+              key={movie.tmdbId || movie.id}
+              movie={movie}
+              hasShows={bookableMovieIds.has(movie.id)}
+              statusLabel={categoryLabel}
+              showOverview
+            />
+          ))}
+        </div>
+      )}
+      {data.page < data.totalPages && data.movies.length > 0 && (
+        <button
+          className="button button-subtle tmdb-collection-load-more"
+          type="button"
+          onClick={data.loadMore}
+          disabled={data.loadingMore}
+        >
+          {data.loadingMore ? "Loading…" : `Load more ${title.toLowerCase()}`}
+        </button>
+      )}
     </section>
   );
 }
@@ -661,8 +880,10 @@ function getCategoryMovies(movies, categories, category) {
 function FeaturedCarousel({ slides, bookableMovieIds }) {
   const [activeId, setActiveId] = useState(slides[0]?.id || "");
   const [failedBackdropId, setFailedBackdropId] = useState("");
+  const [failedPosterId, setFailedPosterId] = useState("");
   const [paused, setPaused] = useState(false);
   const [pageVisible, setPageVisible] = useState(!document.hidden);
+  const touchStart = useRef(null);
   const [reducedMotion, setReducedMotion] = useState(() =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const activeIndex = Math.max(0, slides.findIndex((movie) => movie.id === activeId));
@@ -712,11 +933,36 @@ function FeaturedCarousel({ slides, bookableMovieIds }) {
     }
   }
 
+  function handleTouchStart(event) {
+    if (event.touches.length === 1) {
+      touchStart.current = {
+        x: event.touches[0].clientX,
+        y: event.touches[0].clientY,
+      };
+    }
+  }
+
+  function handleTouchEnd(event) {
+    if (!touchStart.current || slides.length < 2) return;
+    const deltaX = event.changedTouches[0].clientX - touchStart.current.x;
+    const deltaY = event.changedTouches[0].clientY - touchStart.current.y;
+    touchStart.current = null;
+    if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      moveSlide(deltaX < 0 ? 1 : -1);
+    }
+  }
+
   if (!movie) return null;
   const hasShows = bookableMovieIds.has(movie.id);
   const releaseDateLabel = movie.releaseDate
     ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(movie.releaseDate))
     : "";
+  const heroMetadata = [
+    movie.genres.length ? movie.genres.join(", ") : "",
+    movie.language ? `Language · ${movie.language}` : "",
+    movie.duration ? `Runtime · ${movie.duration}` : "",
+    releaseDateLabel ? `Released · ${releaseDateLabel}` : movie.year ? `Released · ${movie.year}` : "",
+  ].filter(Boolean);
 
   return (
     <section
@@ -731,40 +977,63 @@ function FeaturedCarousel({ slides, bookableMovieIds }) {
         if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
       }}
       onKeyDown={handleKeyDown}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => { touchStart.current = null; }}
     >
       <div className="hero-art" aria-hidden="true">
-        {movie.backdrop && failedBackdropId !== movie.id
-          ? <img className="hero-backdrop-image" key={movie.id} src={movie.backdrop} alt="" onError={() => setFailedBackdropId(movie.id)} />
-          : <div className="hero-art-fallback"><Icon name="film" size={42} /><span>Movie artwork unavailable</span></div>}
-        <div className="hero-image-overlay" />
+        <div className="hero-backdrop-frame" key={movie.id}>
+          {movie.backdrop && failedBackdropId !== movie.id
+            ? <img className="hero-backdrop-image" src={movie.backdrop} alt="" decoding="async" onError={() => setFailedBackdropId(movie.id)} />
+            : <div className="hero-art-fallback"><Icon name="film" size={42} /><span>Movie artwork unavailable</span></div>}
+          <div className="hero-image-overlay" />
+        </div>
       </div>
       <div className="hero-content" key={movie.id}>
-        <div className="eyebrow"><span /> TESSERACT FILMS · FEATURED FILM</div>
-        <div className="hero-feature-label">
-          <span>{movie.isTmdb ? "DISCOVER ON TMDB" : movie.release.toUpperCase()}</span>
-          {movie.formats.length > 0 && <><span className="hero-divider" /><span>{movie.formats.join(" · ")}</span></>}
-        </div>
-        <h1>{movie.title}</h1>
-        <p>{movie.synopsis || "Discover this film and check whether local cinema screenings are available."}</p>
-        {movie.tmdbRating !== null && movie.tmdbRating !== undefined && (
-          <div className="hero-rating">TMDB <strong>{movie.tmdbRating.toFixed(1)}/10</strong><span>· {formatVoteCount(movie.tmdbVoteCount)} votes</span></div>
-        )}
-        <div className="hero-actions">
-          {hasShows && (
-            <Link className="button button-primary" to={`/book/${movie.id}`}>
-              <Icon name="ticket" size={17} /> Book tickets
-            </Link>
+        {movie.image && failedPosterId !== movie.id
+          ? <img
+              className="hero-poster"
+              src={movie.image}
+              alt={`${movie.title} poster`}
+              decoding="async"
+              onError={() => setFailedPosterId(movie.id)}
+            />
+          : <div className="hero-poster-fallback" role="img" aria-label={`${movie.title} poster unavailable`}>
+              <Icon name="film" size={28} /><span>Poster unavailable</span>
+            </div>}
+        <div className="hero-copy">
+          <div className="eyebrow"><span /> TESSERACT FILMS · FEATURED FILM</div>
+          <div className="hero-feature-label">
+            <span>{movie.isTmdb ? "DISCOVER ON TMDB" : movie.release.toUpperCase()}</span>
+            {movie.formats.length > 0 && <><span className="hero-divider" /><span>{movie.formats.join(" · ")}</span></>}
+          </div>
+          <h1>{movie.title}</h1>
+          {movie.originalTitle && movie.originalTitle !== movie.title && (
+            <p className="hero-original-title">Original title: {movie.originalTitle}</p>
           )}
-          {!hasShows && !movie.isTmdb && movie.release === "Now Showing" && (
-            <Link className="button button-primary" to={`/book/${movie.id}`}>
-              <Icon name="ticket" size={17} /> Find showtimes
-            </Link>
+          {movie.synopsis && <p className="hero-overview">{movie.synopsis}</p>}
+          {movie.tmdbRating !== null && movie.tmdbRating !== undefined && (
+            <div className="hero-rating">TMDB <strong>{movie.tmdbRating.toFixed(1)}/10</strong><span>· {formatVoteCount(movie.tmdbVoteCount)} votes</span></div>
           )}
-          {movie.trailerUrl && <a className="button button-outline" href={movie.trailerUrl} target="_blank" rel="noopener noreferrer"><Icon name="play" size={16} /> Watch trailer</a>}
-          <Link className="button button-ghost" to={`/movies/${movie.id}`}>View details <Icon name="arrow" size={16} /></Link>
-        </div>
-        <div className="hero-metadata">
-          {[movie.year, movie.genres.join(", "), movie.language, movie.duration, releaseDateLabel].filter(Boolean).map((value) => <span key={value}>{value}</span>)}
+          <div className="hero-actions">
+            {hasShows && (
+              <Link className="button button-primary" to={`/book/${movie.id}`}>
+                <Icon name="ticket" size={17} /> Book tickets
+              </Link>
+            )}
+            {!hasShows && !movie.isTmdb && movie.release === "Now Showing" && (
+              <Link className="button button-primary" to={`/book/${movie.id}`}>
+                <Icon name="ticket" size={17} /> Find showtimes
+              </Link>
+            )}
+            {movie.trailerUrl && <a className="button button-outline" href={movie.trailerUrl} target="_blank" rel="noopener noreferrer"><Icon name="play" size={16} /> Watch trailer</a>}
+            <Link className="button button-ghost" to={`/movies/${movie.id}`}>View details <Icon name="arrow" size={16} /></Link>
+          </div>
+          {heroMetadata.length > 0 && (
+            <div className="hero-metadata">
+              {heroMetadata.map((value) => <span key={value}>{value}</span>)}
+            </div>
+          )}
         </div>
       </div>
       {slides.length > 1 && (
@@ -804,6 +1073,26 @@ function HomePage({
 }) {
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("All genres");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [regionCode, setRegionCode] = useState(() =>
+    getTmdbRegion(new URLSearchParams(location.search).get("region")).code);
+  const region = getTmdbRegion(regionCode);
+  const nowPlaying = useTmdbMovieCollection("now-playing", region, movies);
+  const upcoming = useTmdbMovieCollection("upcoming", region, movies);
+
+  useEffect(() => {
+    setRegionCode(getTmdbRegion(new URLSearchParams(location.search).get("region")).code);
+  }, [location.search]);
+
+  function changeRegion(code) {
+    const nextRegion = getTmdbRegion(code);
+    setRegionCode(nextRegion.code);
+    const params = new URLSearchParams(location.search);
+    params.set("region", nextRegion.code);
+    navigate({ pathname: location.pathname, search: `?${params}` }, { replace: true });
+  }
+
   const featuredSlides = useMemo(() => {
     const candidateIds = [
       ...(categories.trending || []),
@@ -812,22 +1101,25 @@ function HomePage({
       ...localMovies.map((movie) => movie.id),
     ];
     const seen = new Set();
-    const slides = candidateIds
-      .map((id) => movies.find((movie) => movie.id === id))
+    const candidates = [
+      ...nowPlaying.movies.slice(0, 5),
+      ...upcoming.movies.slice(0, 3),
+      ...candidateIds.map((id) => movies.find((movie) => movie.id === id)),
+    ];
+    const slides = candidates
       .filter((movie) => {
-        if (!movie || seen.has(movie.id)) return false;
-        seen.add(movie.id);
-        return Boolean(movie.backdrop);
+        const key = String(movie?.tmdbId || movie?.id || "");
+        if (!movie || !key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
       })
       .slice(0, 8);
     if (slides.length) return slides;
-    return [localMovies.find((movie) => movie.release === "Now Showing") || movies[0]].filter(Boolean);
-  }, [movies, localMovies, categories]);
-  const nowShowing = localMovies.filter((movie) => movie.release === "Now Showing");
-  const comingSoon = localMovies.filter((movie) => movie.release === "Coming Soon");
+    return [movies.find((movie) => categories.nowPlaying?.includes(movie.id)) || movies[0]].filter(Boolean);
+  }, [movies, localMovies, categories, nowPlaying.movies, upcoming.movies]);
   const availableGenres = [...new Set(movies.flatMap((movie) => movie.genres))].sort((left, right) => left.localeCompare(right));
   const filtered = useMemo(() => movies.filter((movie) => {
-    const matchesText = `${movie.title} ${movie.genres.join(" ")} ${movie.language}`.toLowerCase().includes(search.trim().toLowerCase());
+    const matchesText = `${movie.title} ${movie.originalTitle || ""} ${movie.genres.join(" ")} ${movie.language}`.toLowerCase().includes(search.trim().toLowerCase());
     const matchesGenre = genre === "All genres" || movie.genres.includes(genre);
     return matchesText && matchesGenre;
   }), [movies, search, genre]);
@@ -841,8 +1133,19 @@ function HomePage({
           <div className="filter-controls">
             <label className="search-field"><Icon name="search" size={17} /><input type="search" aria-label="Search movies" placeholder="Search movies..." value={search} onChange={(event) => setSearch(event.target.value)} /></label>
             <label className="genre-select-label"><span className="sr-only">Filter by genre</span><select value={genre} onChange={(event) => setGenre(event.target.value)}><option>All genres</option>{availableGenres.map((item) => <option key={item}>{item}</option>)}</select><Icon name="chevron" size={14} /></label>
-            <Link className="button button-subtle catalogue-view-all" to="/movies">View all movies <Icon name="arrow" size={14} /></Link>
+            <Link className="button button-subtle catalogue-view-all" to={`/movies?region=${region.code}`}>View all movies <Icon name="arrow" size={14} /></Link>
           </div>
+        </div>
+        <div className="collection-region-control">
+          <label htmlFor="homepage-region">Release region</label>
+          <select
+            id="homepage-region"
+            value={region.code}
+            onChange={(event) => changeRegion(event.target.value)}
+          >
+            {tmdbRegions.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
+          </select>
+          <span>TMDB release listings for {region.label}; local showtimes are separate.</span>
         </div>
 
         {search || genre !== "All genres" ? (
@@ -854,9 +1157,20 @@ function HomePage({
           </section>
         ) : (
           <>
-            <MovieRail title="Now Showing" movies={nowShowing} bookableMovieIds={bookableMovieIds} id="now-showing" />
-            <MovieRail title="Coming Soon" movies={comingSoon} bookableMovieIds={bookableMovieIds} id="coming-soon" />
-            {discoveryCategories.map(({ key, title }) => {
+            {["nowPlaying", "upcoming"].map((key) => {
+              const collection = key === "nowPlaying" ? nowPlaying : upcoming;
+              return (
+                <TmdbCollectionRail
+                  key={key}
+                  title={key === "nowPlaying" ? "Now Showing" : "Coming Soon"}
+                  categoryKey={key}
+                  region={region}
+                  data={collection}
+                  bookableMovieIds={bookableMovieIds}
+                />
+              );
+            })}
+            {discoveryCategories.filter(({ key }) => !["nowPlaying", "upcoming"].includes(key)).map(({ key, title }) => {
               const categoryMovies = getCategoryMovies(movies, categories, key);
               return categoryMovies.length > 0 && (
                 <MovieRail
@@ -904,21 +1218,42 @@ function MovieCataloguePage({
   bookableMovieIds,
 }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const initialCategory = new URLSearchParams(location.search).get("category") || "all";
+  const initialRegion = getTmdbRegion(new URLSearchParams(location.search).get("region"));
   const [activeCategory, setActiveCategory] = useState(initialCategory);
+  const [regionCode, setRegionCode] = useState(initialRegion.code);
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("All genres");
   const [language, setLanguage] = useState("All languages");
   const [sort, setSort] = useState("popular");
   const [visibleCount, setVisibleCount] = useState(24);
+  const [remoteMovies, setRemoteMovies] = useState([]);
+  const [remotePage, setRemotePage] = useState(1);
+  const [remoteTotalPages, setRemoteTotalPages] = useState(0);
+  const [remoteTotalResults, setRemoteTotalResults] = useState(0);
+  const [remoteLoading, setRemoteLoading] = useState(false);
+  const [remotePageLoading, setRemotePageLoading] = useState(false);
+  const [remoteError, setRemoteError] = useState("");
+  const region = getTmdbRegion(regionCode);
   const genres = [...new Set(movies.flatMap((movie) => movie.genres))].sort((left, right) => left.localeCompare(right));
   const languages = [...new Set(movies.map((movie) => movie.language).filter(Boolean))].sort((left, right) => left.localeCompare(right));
   const activeCategoryTitle = discoveryCategories.find((category) => category.key === activeCategory)?.title || "All Movies";
-  const categoryMovies = activeCategory === "all" ? movies : getCategoryMovies(movies, categories, activeCategory);
+  const query = search.trim();
+  const remoteCollection = tmdbCollectionByCategory[activeCategory];
+  const usesRemoteResults = Boolean(query || remoteCollection);
+  const categoryMovies = usesRemoteResults
+    ? remoteMovies
+    : activeCategory === "all"
+      ? movies
+      : getCategoryMovies(movies, categories, activeCategory);
+  const remoteRequestKey = `${activeCategory}|${query}|${region.code}|${region.language}`;
+  const remoteRequestKeyRef = useRef(remoteRequestKey);
+  remoteRequestKeyRef.current = remoteRequestKey;
   const filteredMovies = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("en");
+    const normalizedQuery = query.toLocaleLowerCase("en");
     const filtered = categoryMovies.filter((movie) => {
-      const matchesSearch = !query || `${movie.title} ${movie.genres.join(" ")} ${movie.language}`.toLocaleLowerCase("en").includes(query);
+      const matchesSearch = !normalizedQuery || `${movie.title} ${movie.originalTitle || ""} ${movie.genres.join(" ")} ${movie.language}`.toLocaleLowerCase("en").includes(normalizedQuery);
       const matchesGenre = genre === "All genres" || movie.genres.includes(genre);
       const matchesLanguage = language === "All languages" || movie.language === language;
       return matchesSearch && matchesGenre && matchesLanguage;
@@ -930,15 +1265,107 @@ function MovieCataloguePage({
       if (sort === "title") return left.title.localeCompare(right.title);
       return 0;
     });
-  }, [categoryMovies, search, genre, language, sort]);
+  }, [categoryMovies, query, genre, language, sort]);
 
   useEffect(() => {
-    setActiveCategory(new URLSearchParams(location.search).get("category") || "all");
+    const params = new URLSearchParams(location.search);
+    setActiveCategory(params.get("category") || "all");
+    setRegionCode(getTmdbRegion(params.get("region")).code);
   }, [location.search]);
 
   useEffect(() => {
     setVisibleCount(24);
-  }, [activeCategory, search, genre, language, sort]);
+  }, [activeCategory, query, genre, language, sort, regionCode]);
+
+  function changeRegion(code) {
+    const nextRegion = getTmdbRegion(code);
+    setRegionCode(nextRegion.code);
+    const params = new URLSearchParams(location.search);
+    if (activeCategory === "all") params.delete("category");
+    else params.set("category", activeCategory);
+    params.set("region", nextRegion.code);
+    navigate({ pathname: location.pathname, search: `?${params}` }, { replace: true });
+  }
+
+  useEffect(() => {
+    const normalizedQuery = search.trim();
+    const collection = tmdbCollectionByCategory[activeCategory];
+    if (!normalizedQuery && !collection) {
+      setRemoteMovies([]);
+      setRemotePage(1);
+      setRemoteTotalPages(0);
+      setRemoteTotalResults(0);
+      setRemoteError("");
+      setRemoteLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    setRemoteMovies([]);
+    setRemotePage(1);
+    setRemoteTotalPages(0);
+    setRemoteTotalResults(0);
+    setRemoteError("");
+    setRemoteLoading(true);
+    setRemotePageLoading(false);
+
+    const timer = window.setTimeout(() => {
+      const request = normalizedQuery
+        ? searchTmdbMovies(normalizedQuery, 1, region.code, region.language)
+        : fetchTmdbMovieCollection(collection, 1, region.code, region.language);
+      request
+        .then((result) => {
+          if (!active) return;
+          const mappedMovies = mapTmdbCollectionMovies(result.movies, movies);
+          setRemoteMovies(mappedMovies);
+          setRemotePage(result.page);
+          setRemoteTotalPages(result.totalPages);
+          setRemoteTotalResults(result.totalResults);
+        })
+        .catch((error) => {
+          if (active) {
+            setRemoteError(error instanceof Error ? error.message : "TMDB movie data is unavailable.");
+          }
+        })
+        .finally(() => {
+          if (active) setRemoteLoading(false);
+        });
+    }, normalizedQuery ? 300 : 0);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [activeCategory, search, movies, region.code, region.language]);
+
+  async function loadMoreRemoteMovies() {
+    if (remotePageLoading || remotePage >= remoteTotalPages) return;
+    const requestKey = remoteRequestKey;
+    const nextPage = remotePage + 1;
+    const normalizedQuery = search.trim();
+    setRemotePageLoading(true);
+    setRemoteError("");
+    try {
+      const result = normalizedQuery
+        ? await searchTmdbMovies(normalizedQuery, nextPage, region.code, region.language)
+        : await fetchTmdbMovieCollection(remoteCollection, nextPage, region.code, region.language);
+      if (requestKey !== remoteRequestKeyRef.current) return;
+      const mappedMovies = mapTmdbCollectionMovies(result.movies, movies);
+      setRemoteMovies((existing) => {
+        const existingIds = new Set(existing.map((movie) => movie.id));
+        return [...existing, ...mappedMovies.filter((movie) => !existingIds.has(movie.id))];
+      });
+      setRemotePage(result.page);
+      setRemoteTotalPages(result.totalPages);
+      setRemoteTotalResults(result.totalResults);
+    } catch (error) {
+      if (requestKey === remoteRequestKeyRef.current) {
+        setRemoteError(error instanceof Error ? error.message : "More TMDB movies could not be loaded.");
+      }
+    } finally {
+      if (requestKey === remoteRequestKeyRef.current) setRemotePageLoading(false);
+    }
+  }
 
   return (
     <main className="page-content catalogue-page">
@@ -958,21 +1385,34 @@ function MovieCataloguePage({
         <label><span>Genre</span><select value={genre} onChange={(event) => setGenre(event.target.value)}><option>All genres</option>{genres.map((item) => <option key={item}>{item}</option>)}</select></label>
         <label><span>Language</span><select value={language} onChange={(event) => setLanguage(event.target.value)}><option>All languages</option>{languages.map((item) => <option key={item}>{item}</option>)}</select></label>
         <label><span>Sort by</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="popular">Catalogue order</option><option value="rating">TMDB rating</option><option value="release">Release date</option><option value="title">Title</option></select></label>
+        <label><span>Release region</span><select value={region.code} onChange={(event) => changeRegion(event.target.value)}>{tmdbRegions.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select></label>
       </div>
       {discoveryLoading && <CatalogueLoadingState />}
       {discoveryError && <div className="catalogue-notice" role="status">{discoveryError}</div>}
       {discoveryWarnings.length > 0 && <div className="catalogue-notice" role="status">{discoveryWarnings.join(" ")}</div>}
-      <div className="catalogue-results-count">{filteredMovies.length} movies <span>· Showing {Math.min(visibleCount, filteredMovies.length)}</span></div>
+      {remoteError && <div className="catalogue-notice" role="alert">{remoteError}</div>}
+      {remoteLoading && <p className="catalogue-notice" role="status">Loading movies from TMDB…</p>}
+      <div className="catalogue-results-count">
+        {usesRemoteResults ? remoteTotalResults : filteredMovies.length} movies
+        <span>· Showing {Math.min(usesRemoteResults ? remoteMovies.length : visibleCount, filteredMovies.length)}</span>
+      </div>
       {filteredMovies.length ? (
         <div className="movie-grid catalogue-movie-grid">
-          {filteredMovies.slice(0, visibleCount).map((movie) => (
+          {(usesRemoteResults ? filteredMovies : filteredMovies.slice(0, visibleCount)).map((movie) => (
             <MovieCard key={movie.id} movie={movie} hasShows={bookableMovieIds.has(movie.id)} />
           ))}
         </div>
-      ) : (
-        <div className="empty-panel"><Icon name="film" size={24} /><h2>No movies match these filters</h2><p>Change your search or filters to see more results.</p></div>
+      ) : !remoteLoading && !discoveryLoading && !discoveryError && (
+        movies.length === 0 && !query && genre === "All genres" && language === "All languages"
+          ? <div className="empty-panel catalogue-empty-state" role="status"><Icon name="film" size={24} /><h2>No movies listed right now.</h2><p>Check back later for updates to the cinema catalog.</p></div>
+          : <div className="empty-panel"><Icon name="film" size={24} /><h2>{query ? "No search results" : "No movies match these filters"}</h2><p>{query ? "Try another title or search term." : "Change your search or filters to see more results."}</p></div>
       )}
-      {visibleCount < filteredMovies.length && (
+      {usesRemoteResults && remotePage < remoteTotalPages && (
+        <button className="button button-subtle catalogue-load-more" type="button" onClick={loadMoreRemoteMovies} disabled={remotePageLoading}>
+          {remotePageLoading ? "Loading…" : "Load more movies"}
+        </button>
+      )}
+      {!usesRemoteResults && visibleCount < filteredMovies.length && (
         <button className="button button-subtle catalogue-load-more" type="button" onClick={() => setVisibleCount((count) => count + 24)}>
           Load more movies <span>{Math.min(24, filteredMovies.length - visibleCount)} more</span>
         </button>
@@ -1002,9 +1442,12 @@ function MovieDetailsPage({
   showAvailabilityError = "",
 }) {
   const { movieId } = useParams();
-  const movie = movies.find((item) => item.id === movieId);
-  const tmdbId = movie?.tmdbId;
+  const catalogueMovie = movies.find((item) => item.id === movieId) ||
+    localMovies.find((item) => item.id === movieId);
+  const directTmdbId = /^tmdb-(\d{1,15})$/.exec(movieId)?.[1] || "";
+  const tmdbId = catalogueMovie?.tmdbId || directTmdbId;
   const [detailRequest, setDetailRequest] = useState({ tmdbId: "", loading: false, error: "", movie: null });
+  const [detailLoadAttempt, setDetailLoadAttempt] = useState(0);
   const [failedPoster, setFailedPoster] = useState("");
 
   useEffect(() => {
@@ -1033,33 +1476,59 @@ function MovieDetailsPage({
     return () => {
       active = false;
     };
-  }, [tmdbId]);
+  }, [tmdbId, detailLoadAttempt]);
 
-  const tmdbDetails = detailRequest.tmdbId === tmdbId ? detailRequest.movie : null;
+  const detailRequestMatches = detailRequest.tmdbId === tmdbId;
+  const tmdbDetails = detailRequestMatches ? detailRequest.movie : null;
+  const detailError = detailRequestMatches ? detailRequest.error : "";
+  const movie = catalogueMovie || (tmdbDetails ? mapTmdbMovie(tmdbDetails) : null);
   useEffect(() => {
     setFailedPoster("");
   }, [movieId, tmdbDetails?.poster]);
-  if (!movie) return <NotFound />;
+  if (!movie) {
+    if (tmdbId && detailError) {
+      return (
+        <main className="content-page">
+          <div className="empty-panel" role="alert">
+            <h2>Unable to load movie details</h2>
+            <p>{detailError}</p>
+            <button className="button button-subtle" type="button" onClick={() => setDetailLoadAttempt((attempt) => attempt + 1)}>Try again</button>
+          </div>
+        </main>
+      );
+    }
+    if (tmdbId && !detailError) {
+      return <main className="content-page"><div className="empty-panel" role="status">Loading movie details…</div></main>;
+    }
+    return <NotFound />;
+  }
   const detailMovie = tmdbDetails
     ? {
       ...movie,
+      title: tmdbDetails.title || movie.title,
+      originalTitle: tmdbDetails.originalTitle || movie.originalTitle,
       image: tmdbDetails.poster || movie.image,
       backdrop: tmdbDetails.backdrop || movie.backdrop,
-      synopsis: tmdbDetails.overview || movie.synopsis,
-      genres: tmdbDetails.genres.length ? tmdbDetails.genres : movie.genres,
-      language: tmdbDetails.language || movie.language,
-      releaseDate: tmdbDetails.releaseDate || movie.releaseDate,
+      synopsis: tmdbDetails.overview || "",
+      genres: tmdbDetails.genres,
+      language: tmdbDetails.language || "",
+      releaseDate: tmdbDetails.releaseDate || "",
       year: tmdbDetails.releaseDate ? tmdbDetails.releaseDate.slice(0, 4) : movie.year,
       duration: tmdbDetails.runtimeMinutes
         ? `${Math.floor(tmdbDetails.runtimeMinutes / 60)}h ${String(tmdbDetails.runtimeMinutes % 60).padStart(2, "0")}m`
-        : movie.duration,
+        : "",
       cast: tmdbDetails.cast,
       director: tmdbDetails.director,
+      crew: tmdbDetails.crew,
       tmdbRating: tmdbDetails.rating,
       tmdbVoteCount: tmdbDetails.voteCount,
     }
     : movie;
-  const trailerUrl = getSafeExternalUrl(tmdbDetails?.trailers?.[0]?.url || detailMovie.trailerUrl, true);
+  const officialTrailer = tmdbDetails?.trailers?.[0];
+  const trailerEmbedUrl = getSafeExternalUrl(officialTrailer?.embedUrl, true);
+  const localTrailerUrl = !movie.isTmdb
+    ? getSafeExternalUrl(detailMovie.trailerUrl, true)
+    : "";
   const backdrop = detailMovie.backdrop;
   const hasShows = bookableMovieIds.has(movie.id);
   return (
@@ -1076,6 +1545,9 @@ function MovieDetailsPage({
           <div className="detail-copy">
             <div className="eyebrow"><span /> {detailMovie.release.toUpperCase()}{detailMovie.year ? ` · ${detailMovie.year}` : ""}</div>
             <h1>{detailMovie.title}</h1>
+            {detailMovie.originalTitle && detailMovie.originalTitle !== detailMovie.title && (
+              <p className="detail-original-title">Original title: {detailMovie.originalTitle}</p>
+            )}
             {detailMovie.tmdbRating !== null && detailMovie.tmdbRating !== undefined && (
               <div className="detail-rating"><strong>TMDB {detailMovie.tmdbRating.toFixed(1)}/10</strong><span>{formatVoteCount(detailMovie.tmdbVoteCount)} votes</span></div>
             )}
@@ -1089,16 +1561,54 @@ function MovieDetailsPage({
             </div>
             {detailMovie.director && <p className="detail-credits"><strong>Director</strong> {detailMovie.director}</p>}
             {detailMovie.cast.length > 0 && <p className="detail-credits"><strong>Cast</strong> {detailMovie.cast.map((person) => person.name).filter(Boolean).join(", ")}</p>}
+            {detailMovie.crew?.length > 0 && <p className="detail-credits"><strong>Crew</strong> {detailMovie.crew.map((person) => `${person.name} (${person.job})`).join(", ")}</p>}
             {detailRequest.loading && <p className="detail-loading" role="status">Loading cast, runtime, and trailer information…</p>}
             {detailRequest.error && <p className="detail-loading" role="status">Additional TMDB details are unavailable right now: {detailRequest.error}</p>}
-            <p className="detail-synopsis">{detailMovie.synopsis || "Movie information has not been provided yet."}</p>
+            <p className="detail-synopsis">{detailMovie.synopsis || "No overview is available from TMDB."}</p>
             <div className="detail-actions">
               {hasShows && <Link className="button button-primary" to={`/book/${movie.id}`}>Book tickets <Icon name="arrow" size={16} /></Link>}
               {!movie.isTmdb && !hasShows && movie.release === "Now Showing" && <Link className="button button-ghost" to={`/book/${movie.id}`}>Check showtimes <Icon name="arrow" size={16} /></Link>}
-              {trailerUrl && <a className="button button-ghost" href={trailerUrl} target="_blank" rel="noopener noreferrer"><Icon name="play" size={16} /> Watch trailer</a>}
             </div>
           </div>
         </div>
+        {officialTrailer && trailerEmbedUrl
+          ? <section className="tmdb-trailer-section">
+            <h2>Official trailer</h2>
+            <div className="tmdb-trailer-frame">
+              <iframe
+                src={trailerEmbedUrl}
+                title={`${detailMovie.title} official trailer`}
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+          </section>
+          : localTrailerUrl
+            ? <p className="detail-actions"><a className="button button-ghost" href={localTrailerUrl} target="_blank" rel="noopener noreferrer"><Icon name="play" size={16} /> Watch trailer</a></p>
+            : tmdbDetails && <p className="detail-loading">No official trailer is available for this movie.</p>}
+        {tmdbDetails && (tmdbDetails.posters.length > 0 || tmdbDetails.backdrops.length > 0) && (
+          <section className="tmdb-artwork-section">
+            <h2>Movie artwork</h2>
+            <div className="tmdb-artwork-grid">
+              {[...tmdbDetails.posters, ...tmdbDetails.backdrops].slice(0, 8).map((image, index) => (
+                <img key={`${image}-${index}`} src={image} alt={`${detailMovie.title} artwork`} loading="lazy" />
+              ))}
+            </div>
+          </section>
+        )}
+        {tmdbDetails?.recommendations?.length > 0 && (
+          <section className="movie-rail detail-recommendations">
+            <div className="rail-heading"><div><span className="section-kicker">MORE TO DISCOVER</span><h2>Recommended movies</h2></div></div>
+            <div className="movie-grid">
+              {tmdbDetails.recommendations.map((recommendation) => {
+                const recommendedMovie = mapTmdbMovie(recommendation);
+                return <MovieCard key={recommendedMovie.id} movie={recommendedMovie} />;
+              })}
+            </div>
+          </section>
+        )}
         {movie.isTmdb ? (
           <section className="showtime-discovery" id="movie-showtimes">
             <div className="showtime-discovery-heading">
@@ -2395,19 +2905,13 @@ function ProfilePage({ profile, token, onProfileChange }) {
   );
 }
 
-function AdminPage({ movies, onMoviesChange }) {
+function AdminPage({ movies }) {
   const [theatres, setTheatresState] = useState(getTheatres());
   const [showtimes, setShowtimesState] = useState(getShowtimes());
   const [bookings, setBookingsState] = useState(getBookings());
-  const [title, setTitle] = useState("");
-  const [genre, setGenre] = useState("Drama");
-  const [poster, setPoster] = useState("");
   const [theatreName, setTheatreName] = useState("");
   const [theatreLocation, setTheatreLocation] = useState("");
   const [showtimeDraft, setShowtimeDraft] = useState("");
-  const [editingMovie, setEditingMovie] = useState("");
-  const [movieTitleDraft, setMovieTitleDraft] = useState("");
-  const [movieGenreDraft, setMovieGenreDraft] = useState("Drama");
   const [editingTheatre, setEditingTheatre] = useState("");
   const [theatreNameDraft, setTheatreNameDraft] = useState("");
   const [theatreLocationDraft, setTheatreLocationDraft] = useState("");
@@ -2417,49 +2921,6 @@ function AdminPage({ movies, onMoviesChange }) {
   function refreshNotice(message) {
     setNotice(message);
     window.setTimeout(() => setNotice(""), 3000);
-  }
-
-  function addMovie(event) {
-    event.preventDefault();
-    const movie = { id: `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`, title: title.trim(), genre, rating: "New", duration: "1h 45m", language: "English", release: "Now Showing", label: "NEW", year: String(new Date().getFullYear()), synopsis: "More details coming soon.", image: poster.trim() || "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=85" };
-    const next = [movie, ...movies];
-    saveMovies(next);
-    onMoviesChange(next);
-    setTitle("");
-    setPoster("");
-    refreshNotice(`${movie.title} added to Now Showing.`);
-  }
-
-  function removeMovie(id) {
-    const next = movies.filter((movie) => movie.id !== id);
-    saveMovies(next);
-    onMoviesChange(next);
-    refreshNotice("Movie removed from the catalogue.");
-  }
-
-  function beginEditMovie(movie) {
-    setEditingMovie(movie.id);
-    setMovieTitleDraft(movie.title);
-    setMovieGenreDraft(movie.genre);
-  }
-
-  function updateMovie(event, id) {
-    event.preventDefault();
-    const next = movies.map((movie) => movie.id === id
-      ? { ...movie, title: movieTitleDraft.trim(), genre: movieGenreDraft }
-      : movie);
-    saveMovies(next);
-    onMoviesChange(next);
-    setEditingMovie("");
-    refreshNotice("Movie details updated.");
-  }
-
-  function toggleMovieRelease(movie) {
-    const release = movie.release === "Coming Soon" ? "Now Showing" : "Coming Soon";
-    const next = movies.map((item) => item.id === movie.id ? { ...item, release } : item);
-    saveMovies(next);
-    onMoviesChange(next);
-    refreshNotice(`${movie.title} moved to ${release}.`);
   }
 
   function addTheatre(event) {
@@ -2540,7 +3001,26 @@ function AdminPage({ movies, onMoviesChange }) {
       <div className="admin-heading"><div><span className="section-kicker">THE HOUSE, BEHIND THE SCENES</span><h1>Control <em>room.</em></h1><p>Manage your catalogue, screens, showtimes, and bookings.</p></div><span className="admin-demo-chip">LOCAL DEMO MODE</span></div>
       {notice && <div className="inline-notice" role="status">{notice}</div>}
       <div className="admin-stats"><StatCard label="MOVIES" value={movies.length} detail="In your catalogue" /><StatCard label="THEATRES" value={theatres.length} detail="Available locations" /><StatCard label="SHOWTIMES" value={showtimes.length} detail="Across your screens" /><StatCard label="BOOKINGS" value={bookings.filter((booking) => booking.status !== "Cancelled").length} detail="Confirmed tickets" /></div>
-      <section className="admin-panel"><div className="panel-heading"><div><span className="section-kicker">CATALOGUE</span><h2>Movie management</h2></div></div><form className="admin-add-form movie-add-form" onSubmit={addMovie}><label>Movie title<input value={title} onChange={(event) => setTitle(event.target.value)} required placeholder="New release title" /></label><label>Genre<select value={genre} onChange={(event) => setGenre(event.target.value)}>{genres.slice(1).map((item) => <option key={item}>{item}</option>)}</select></label><label>Poster image URL<input value={poster} onChange={(event) => setPoster(event.target.value)} type="url" placeholder="https://..." /></label><button className="button button-primary" type="submit"><Icon name="plus" size={15} /> Add movie</button></form><div className="admin-table">{movies.map((movie) => <div className="admin-row" key={movie.id}><span className="admin-movie-thumb" style={{ backgroundImage: `url("${movie.image}")` }} />{editingMovie === movie.id ? <form className="admin-row-edit movie-row-edit" onSubmit={(event) => updateMovie(event, movie.id)}><input aria-label={`Edit ${movie.title} title`} value={movieTitleDraft} onChange={(event) => setMovieTitleDraft(event.target.value)} required /><select aria-label={`Edit ${movie.title} genre`} value={movieGenreDraft} onChange={(event) => setMovieGenreDraft(event.target.value)}>{genres.slice(1).map((item) => <option key={item}>{item}</option>)}</select><button className="text-button" type="submit">Save</button></form> : <div className="admin-row-copy"><strong>{movie.title}</strong><span>{movie.genre} · {movie.release}</span></div>}<button className="text-button admin-edit-action" type="button" onClick={() => editingMovie === movie.id ? setEditingMovie("") : beginEditMovie(movie)}>{editingMovie === movie.id ? "Close" : "Edit"}</button><button className="text-button admin-edit-action" type="button" onClick={() => toggleMovieRelease(movie)}>{movie.release === "Coming Soon" ? "Now Showing" : "Coming Soon"}</button><button className="icon-button danger-icon" type="button" aria-label={`Remove ${movie.title}`} onClick={() => removeMovie(movie.id)}><Icon name="trash" size={16} /></button></div>)}</div></section>
+      <section className="admin-panel">
+        <div className="panel-heading">
+          <div>
+            <span className="section-kicker">CATALOGUE</span>
+            <h2>Movie records</h2>
+          </div>
+        </div>
+        <p className="admin-footnote">Where a TMDB match exists, movie metadata comes from TMDB. Local showtimes and ticket availability are managed separately.</p>
+        {movies.length
+          ? <div className="admin-table">{movies.map((movie) => (
+            <div className="admin-row" key={movie.id}>
+              {movie.image && <img className="admin-movie-thumb" src={movie.image} alt="" loading="lazy" />}
+              <div className="admin-row-copy">
+                <strong>{movie.title}</strong>
+                <span>{[movie.genre, movie.release].filter(Boolean).join(" · ")}</span>
+              </div>
+            </div>
+          ))}</div>
+          : <div className="empty-inline">No locally managed movie records are available.</div>}
+      </section>
       <div className="admin-columns">
         <section className="admin-panel"><div className="panel-heading"><div><span className="section-kicker">LOCATIONS</span><h2>Theatre management</h2></div></div><form className="admin-stacked-form" onSubmit={addTheatre}><input value={theatreName} onChange={(event) => setTheatreName(event.target.value)} required placeholder="Theatre name" /><input value={theatreLocation} onChange={(event) => setTheatreLocation(event.target.value)} required placeholder="Neighbourhood" /><button className="button button-subtle" type="submit"><Icon name="plus" size={15} /> Add theatre</button></form>{theatres.map((theatre) => <div className="simple-admin-row" key={theatre.id}>{editingTheatre === theatre.id ? <form className="theatre-row-edit" onSubmit={(event) => updateTheatre(event, theatre.id)}><input aria-label={`Edit ${theatre.name} name`} value={theatreNameDraft} onChange={(event) => setTheatreNameDraft(event.target.value)} required /><input aria-label={`Edit ${theatre.name} location`} value={theatreLocationDraft} onChange={(event) => setTheatreLocationDraft(event.target.value)} required /><button className="text-button" type="submit">Save</button></form> : <div><strong>{theatre.name}</strong><span>{theatre.location} · {theatre.formats}</span></div>}<button className="text-button admin-edit-action" type="button" onClick={() => editingTheatre === theatre.id ? setEditingTheatre("") : beginEditTheatre(theatre)}>{editingTheatre === theatre.id ? "Close" : "Edit"}</button><button className="icon-button danger-icon" type="button" aria-label={`Remove ${theatre.name}`} onClick={() => removeTheatre(theatre.id)}><Icon name="trash" size={15} /></button></div>)}</section>
         <section className="admin-panel"><div className="panel-heading"><div><span className="section-kicker">THE DAILY SCHEDULE</span><h2>Showtime management</h2></div></div><form className="admin-stacked-form showtime-add-form" onSubmit={addShowtime}><input value={showtimeDraft} onChange={(event) => setShowtimeDraft(event.target.value)} required placeholder="Example: 9:15 PM" /><button className="button button-subtle" type="submit"><Icon name="plus" size={15} /> Add time</button></form><div className="admin-time-list">{showtimes.map((time) => editingShowtime === time ? <form className="admin-time-edit" key={time} onSubmit={(event) => updateShowtime(event, time)}><input aria-label={`Edit showtime ${time}`} value={showtimeDraft} onChange={(event) => setShowtimeDraft(event.target.value)} required /><button type="submit">Save</button></form> : <span className="admin-time" key={time}>{time}<button type="button" aria-label={`Edit ${time}`} onClick={() => { setEditingShowtime(time); setShowtimeDraft(time); }}><span className="sr-only">Edit</span>✎</button><button type="button" aria-label={`Remove ${time}`} onClick={() => removeShowtime(time)}><Icon name="close" size={12} /></button></span>)}</div></section>
@@ -2564,14 +3044,14 @@ function MovieCatalogueStatus({ loading, error, onRetry }) {
     ? "Loading the movie catalogue"
     : error
       ? "Unable to load movies"
-      : "No movies are available";
+      : "No movies listed right now.";
   const message = loading
     ? "Please wait while we load the latest movies."
-    : error || "There are no movies in the catalogue right now.";
+    : error || "Check back later for updates to the cinema catalog.";
 
   return (
     <main className="content-page">
-      <div className="empty-panel" role={error ? "alert" : "status"}>
+      <div className={`empty-panel catalogue-empty-state${error ? " has-error" : ""}`} role={error ? "alert" : "status"}>
         <Icon name={loading ? "film" : "search"} size={24} />
         <h2>{title}</h2>
         <p>{message}</p>
@@ -2598,13 +3078,13 @@ function AppContent() {
   const [sessionLoading, setSessionLoading] = useState(true);
   const [sessionError, setSessionError] = useState("");
   const [sessionCheckAttempt, setSessionCheckAttempt] = useState(0);
-  const catalogue = useMemo(
-    () => mergeMovieCatalogues(movies, movieDiscovery),
-    [movies, movieDiscovery],
-  );
   const bookableMovieIds = useMemo(() => new Set(
     availableShows.map((show) => String(show.movie?._id || show.movie || "")),
   ), [availableShows]);
+  const catalogue = useMemo(
+    () => mergeMovieCatalogues(movies, movieDiscovery, bookableMovieIds),
+    [movies, movieDiscovery, bookableMovieIds],
+  );
 
   useEffect(() => {
     document.title = "Tesseract Films — Your next great night out";
@@ -2854,13 +3334,11 @@ function AppContent() {
         />
         <Routes>
           <Route path="/" element={catalogueUnavailable ? catalogueStatus : <HomePage {...homeProps} />} />
-          <Route path="/movies" element={catalogueUnavailable ? catalogueStatus : <MovieCataloguePage movies={catalogue.movies} categories={catalogue.categories} discoveryLoading={discoveryLoading} discoveryError={discoveryError} discoveryWarnings={movieDiscovery?.warnings || []} bookableMovieIds={bookableMovieIds} />} />
-          <Route path="/movies/:movieId" element={catalogueUnavailable ? catalogueStatus : <MovieDetailsPage movies={catalogue.movies} localMovies={movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} />} />
+          <Route path="/movies" element={<MovieCataloguePage movies={catalogue.movies} categories={catalogue.categories} discoveryLoading={discoveryLoading} discoveryError={discoveryError} discoveryWarnings={movieDiscovery?.warnings || []} bookableMovieIds={bookableMovieIds} />} />
+          <Route path="/movies/:movieId" element={<MovieDetailsPage movies={catalogue.movies} localMovies={movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} />} />
           <Route
             path="/book/:movieId"
-            element={catalogueUnavailable
-              ? catalogueStatus
-              : <BookingPage movies={movies} catalogueMovies={catalogue.movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} isGuest onRequireLogin={requestLogin} />}
+            element={<BookingPage movies={movies} catalogueMovies={catalogue.movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} isGuest onRequireLogin={requestLogin} />}
           />
           <Route path="/my-bookings" element={<LoginPromptPage returnTo={currentReturnTo} />} />
           <Route path="/profile" element={<LoginPromptPage returnTo={currentReturnTo} />} />
@@ -2878,9 +3356,9 @@ function AppContent() {
       <Header profile={session.user} onSignOut={handleLogout} />
       <Routes>
         <Route path="/" element={catalogueUnavailable ? catalogueStatus : <HomePage {...homeProps} />} />
-        <Route path="/movies" element={catalogueUnavailable ? catalogueStatus : <MovieCataloguePage movies={catalogue.movies} categories={catalogue.categories} discoveryLoading={discoveryLoading} discoveryError={discoveryError} discoveryWarnings={movieDiscovery?.warnings || []} bookableMovieIds={bookableMovieIds} />} />
-        <Route path="/movies/:movieId" element={catalogueUnavailable ? catalogueStatus : <MovieDetailsPage movies={catalogue.movies} localMovies={movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} />} />
-        <Route path="/book/:movieId" element={catalogueUnavailable ? catalogueStatus : <BookingPage movies={movies} catalogueMovies={catalogue.movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} profile={session.user} token={session.token} />} />
+        <Route path="/movies" element={<MovieCataloguePage movies={catalogue.movies} categories={catalogue.categories} discoveryLoading={discoveryLoading} discoveryError={discoveryError} discoveryWarnings={movieDiscovery?.warnings || []} bookableMovieIds={bookableMovieIds} />} />
+        <Route path="/movies/:movieId" element={<MovieDetailsPage movies={catalogue.movies} localMovies={movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} />} />
+        <Route path="/book/:movieId" element={<BookingPage movies={movies} catalogueMovies={catalogue.movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} profile={session.user} token={session.token} />} />
         <Route path="/my-bookings" element={<BookingsPage movies={movies} profile={session.user} />} />
         <Route path="/profile" element={<ProfilePage profile={session.user} token={session.token} onProfileChange={handleProfileChange} />} />
         <Route
@@ -2900,7 +3378,7 @@ function AppContent() {
         <Route
           path="/admin"
           element={session.user.role === "admin"
-            ? <AdminPage movies={movies} onMoviesChange={setMovies} />
+            ? <AdminPage movies={catalogue.movies.filter((movie) => !movie.isTmdb)} />
             : <Navigate to="/" replace />}
         />
         <Route path="*" element={<NotFound />} />

@@ -7,12 +7,22 @@ const REQUEST_TIMEOUT_MS = 10000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 const MIN_CATALOGUE_SIZE = 100;
 const MAX_DISCOVER_PAGES = 10;
-const MIN_RATING_VOTES = 25;
+const MAX_PAGE = 500;
+const DEFAULT_TMDB_REGION = "IN";
+const DEFAULT_TMDB_LANGUAGE = "en-US";
+const COLLECTION_PATHS = {
+  "now-playing": "movie/now_playing",
+  upcoming: "movie/upcoming",
+  popular: "movie/popular",
+  "top-rated": "movie/top_rated",
+};
 
 let discoveryCache;
 let discoveryRequest;
 let imageConfigurationCache;
 let genreCache;
+const collectionCache = new Map();
+const collectionRequests = new Map();
 const detailsCache = new Map();
 const detailsRequests = new Map();
 
@@ -22,6 +32,23 @@ function serviceError(message, code, statusCode, retryAfter) {
   error.statusCode = statusCode;
   if (retryAfter) error.retryAfter = retryAfter;
   return error;
+}
+
+function getRegionalParameters(region, language) {
+  const rawRegion = region === undefined ? process.env.TMDB_REGION || DEFAULT_TMDB_REGION : region;
+  const rawLanguage = language === undefined ? process.env.TMDB_LANGUAGE || DEFAULT_TMDB_LANGUAGE : language;
+
+  if (typeof rawRegion !== "string" || !/^[A-Za-z]{2}$/.test(rawRegion.trim())) {
+    throw serviceError("TMDB region must be a two-letter country code.", "INVALID_TMDB_REGION", 400);
+  }
+  if (typeof rawLanguage !== "string" || !/^[A-Za-z]{2}(?:-[A-Za-z]{2})?$/.test(rawLanguage.trim())) {
+    throw serviceError("TMDB language must be a valid language code.", "INVALID_TMDB_LANGUAGE", 400);
+  }
+
+  return {
+    region: rawRegion.trim().toUpperCase(),
+    language: rawLanguage.trim(),
+  };
 }
 
 function getAccessToken() {
@@ -87,6 +114,14 @@ function requestTmdb(path, parameters = {}) {
               "TMDB_RATE_LIMITED",
               503,
               retryAfter,
+            ));
+            return;
+          }
+          if (statusCode === 404) {
+            settleError(serviceError(
+              "TMDB could not find this movie.",
+              "TMDB_MOVIE_NOT_FOUND",
+              404,
             ));
             return;
           }
@@ -235,13 +270,14 @@ function normalizeMovie(movie, genreNames, imageConfiguration) {
     ? movie.vote_count
     : 0;
   const voteAverage = Number.isFinite(movie.vote_average) ? movie.vote_average : 0;
-  const rating = voteCount >= MIN_RATING_VOTES && voteAverage > 0 && voteAverage <= 10
+  const rating = voteAverage > 0 && voteAverage <= 10
     ? voteAverage
     : null;
 
   return {
     tmdbId: String(movie.id),
     title: typeof movie.title === "string" ? movie.title : "",
+    originalTitle: typeof movie.original_title === "string" ? movie.original_title : "",
     overview: typeof movie.overview === "string" ? movie.overview : "",
     poster: getImageUrl(movie.poster_path, imageConfiguration.posterSize, imageConfiguration.secureBaseUrl),
     backdrop: getImageUrl(movie.backdrop_path, imageConfiguration.backdropSize, imageConfiguration.secureBaseUrl),
@@ -271,6 +307,91 @@ function idsFrom(response) {
   return resultMovies(response)
     .map((movie) => movie.id)
     .filter((id) => Number.isSafeInteger(id) && id > 0);
+}
+
+function validatePage(page) {
+  const normalizedPage = Number(page);
+  if (!Number.isInteger(normalizedPage) || normalizedPage < 1 || normalizedPage > MAX_PAGE) {
+    throw serviceError(
+      `TMDB page must be an integer between 1 and ${MAX_PAGE}.`,
+      "INVALID_TMDB_PAGE",
+      400,
+    );
+  }
+  return normalizedPage;
+}
+
+async function getNormalizedMoviePage(cacheKey, path, parameters) {
+  getAccessToken();
+  const cached = collectionCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  if (collectionRequests.has(cacheKey)) return collectionRequests.get(cacheKey);
+
+  const request = Promise.all([
+    requestTmdb(path, parameters),
+    getGenreNames(),
+    getImageConfiguration(),
+  ])
+    .then(([response, genreNames, imageConfiguration]) => {
+      const movies = deduplicateMovies(resultMovies(response)).map((movie) =>
+        normalizeMovie(movie, genreNames, imageConfiguration));
+      const value = {
+        movies,
+        page: Number.isInteger(response.page) ? response.page : parameters.page,
+        totalPages: Number.isInteger(response.total_pages) ? response.total_pages : 0,
+        totalResults: Number.isInteger(response.total_results) ? response.total_results : movies.length,
+      };
+      if (collectionCache.size >= 300) {
+        collectionCache.delete(collectionCache.keys().next().value);
+      }
+      collectionCache.set(cacheKey, {
+        value,
+        expiresAt: Date.now() + CACHE_DURATION_MS,
+      });
+      return value;
+    })
+    .finally(() => {
+      collectionRequests.delete(cacheKey);
+    });
+  collectionRequests.set(cacheKey, request);
+  return request;
+}
+
+async function getMovieCollection(category, page = 1, region, language) {
+  const path = COLLECTION_PATHS[category];
+  if (!path) {
+    throw serviceError("Unsupported TMDB movie collection.", "INVALID_TMDB_COLLECTION", 400);
+  }
+  const normalizedPage = validatePage(page);
+  const regionalParameters = getRegionalParameters(region, language);
+  return getNormalizedMoviePage(
+    `collection:${category}:${regionalParameters.region}:${regionalParameters.language}:${normalizedPage}`,
+    path,
+    { include_adult: false, ...regionalParameters, page: normalizedPage },
+  );
+}
+
+async function searchMovies(query, page = 1, region, language) {
+  if (typeof query !== "string" || !query.trim() || query.trim().length > 100) {
+    throw serviceError(
+      "A movie search query between 1 and 100 characters is required.",
+      "INVALID_TMDB_SEARCH",
+      400,
+    );
+  }
+  const normalizedPage = validatePage(page);
+  const normalizedQuery = query.trim();
+  const regionalParameters = getRegionalParameters(region, language);
+  return getNormalizedMoviePage(
+    `search:${regionalParameters.region}:${regionalParameters.language}:${normalizedQuery.toLocaleLowerCase("en")}:${normalizedPage}`,
+    "search/movie",
+    {
+      include_adult: false,
+      ...regionalParameters,
+      page: normalizedPage,
+      query: normalizedQuery,
+    },
+  );
 }
 
 function combineIds(...lists) {
@@ -313,12 +434,13 @@ async function fetchCoreCataloguePages() {
 }
 
 async function fetchOptionalCategories() {
+  const regionalParameters = getRegionalParameters();
   const endpoints = {
     trending: ["trending/movie/week", {}],
     popular: ["movie/popular", {}],
     topRated: ["movie/top_rated", {}],
-    nowPlaying: ["movie/now_playing", {}],
-    upcoming: ["movie/upcoming", {}],
+    nowPlaying: ["movie/now_playing", regionalParameters],
+    upcoming: ["movie/upcoming", regionalParameters],
     bollywood: ["discover/movie", {
       include_adult: false,
       sort_by: "popularity.desc",
@@ -430,7 +552,7 @@ function normalizeMovieDetails(movie, genreNames, imageConfiguration) {
     ...movie,
     genre_ids: Array.isArray(movie.genres) ? movie.genres.map((genre) => genre.id) : [],
   }, genreNames, imageConfiguration);
-  const officialTrailers = (movie.videos?.results || [])
+  const officialTrailers = (Array.isArray(movie.videos?.results) ? movie.videos.results : [])
     .filter((video) =>
       video.site === "YouTube" &&
       video.type === "Trailer" &&
@@ -439,24 +561,51 @@ function normalizeMovieDetails(movie, genreNames, imageConfiguration) {
       /^[\w-]{6,}$/.test(video.key))
     .map((video) => ({
       name: video.name,
+      key: video.key,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.key)}`,
       url: `https://www.youtube.com/watch?v=${encodeURIComponent(video.key)}`,
     }));
-  const cast = (movie.credits?.cast || [])
+  const cast = (Array.isArray(movie.credits?.cast) ? movie.credits.cast : [])
     .filter((person) => typeof person.name === "string")
     .slice(0, 12)
     .map((person) => ({
       name: person.name,
       character: typeof person.character === "string" ? person.character : "",
     }));
-  const director = (movie.credits?.crew || [])
+  const sourceCrew = Array.isArray(movie.credits?.crew) ? movie.credits.crew : [];
+  const director = sourceCrew
     .find((person) => person.job === "Director" && typeof person.name === "string");
+  const crew = sourceCrew
+    .filter((person) =>
+      typeof person.name === "string" &&
+      typeof person.job === "string" &&
+      person.job !== "Director")
+    .slice(0, 12)
+    .map((person) => ({ name: person.name, job: person.job }));
+  const normalizeImages = (images, size) => (Array.isArray(images) ? images : [])
+    .map((image) => getImageUrl(image.file_path, size, imageConfiguration.secureBaseUrl))
+    .filter(Boolean)
+    .slice(0, 12);
+  const recommendations = [
+    ...(Array.isArray(movie.recommendations?.results) ? movie.recommendations.results : []),
+    ...(Array.isArray(movie.similar?.results) ? movie.similar.results : []),
+  ];
+  const normalizedRecommendations = deduplicateMovies(recommendations)
+    .filter((recommendation) => recommendation.id !== movie.id)
+    .slice(0, 12)
+    .map((recommendation) => normalizeMovie(recommendation, genreNames, imageConfiguration));
 
   return {
     ...base,
+    originalTitle: typeof movie.original_title === "string" ? movie.original_title : "",
     runtimeMinutes: Number.isInteger(movie.runtime) && movie.runtime > 0 ? movie.runtime : null,
     cast,
     director: director?.name || "",
+    crew,
     trailers: officialTrailers,
+    posters: normalizeImages(movie.images?.posters, imageConfiguration.posterSize),
+    backdrops: normalizeImages(movie.images?.backdrops, imageConfiguration.backdropSize),
+    recommendations: normalizedRecommendations,
   };
 }
 
@@ -472,13 +621,20 @@ async function getMovieDetails(tmdbId) {
 
   const detailRequest = Promise.all([
     requestTmdb(`movie/${tmdbId}`, {
-      append_to_response: "credits,videos",
+      append_to_response: "credits,videos,images,recommendations,similar",
       language: "en-US",
     }),
     getGenreNames(),
     getImageConfiguration(),
   ])
     .then(([movie, genreNames, imageConfiguration]) => {
+      if (!movie || String(movie.id) !== tmdbId || typeof movie.title !== "string") {
+        throw serviceError(
+          "TMDB returned invalid movie details.",
+          "TMDB_INVALID_DETAILS",
+          502,
+        );
+      }
       const details = normalizeMovieDetails(movie, genreNames, imageConfiguration);
       if (detailsCache.size >= 200) {
         detailsCache.delete(detailsCache.keys().next().value);
@@ -498,7 +654,9 @@ async function getMovieDetails(tmdbId) {
 
 module.exports = {
   getMovieDetails,
+  getMovieCollection,
   getMovieDiscovery,
+  searchMovies,
   normalizeMovie,
   normalizeMovieDetails,
   deduplicateMovies,

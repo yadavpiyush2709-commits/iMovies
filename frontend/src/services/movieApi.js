@@ -3,6 +3,9 @@ const API_BASE_URL = (
 ).replace(/\/+$/, "");
 const MOVIES_API_URL = `${API_BASE_URL}/movies`;
 const TMDB_DISCOVERY_URL = `${MOVIES_API_URL}/discovery`;
+const TMDB_COLLECTIONS = new Set(["now-playing", "upcoming", "popular", "top-rated"]);
+const DEFAULT_TMDB_REGION = "IN";
+const DEFAULT_TMDB_LANGUAGE = "en-US";
 
 async function readMovieServiceResponse(requestUrl, serviceName) {
   let response;
@@ -89,4 +92,59 @@ export async function fetchTmdbMovieDetails(tmdbId) {
     throw new Error("The TMDB movie detail service returned an invalid movie.");
   }
   return data.movie;
+}
+
+export async function fetchTmdbMovieCollection(
+  category,
+  page = 1,
+  region = DEFAULT_TMDB_REGION,
+  language = DEFAULT_TMDB_LANGUAGE,
+) {
+  if (!TMDB_COLLECTIONS.has(category)) {
+    throw new Error("Choose a supported TMDB movie collection.");
+  }
+  const params = new URLSearchParams({
+    page: String(page),
+    region,
+    language,
+  });
+  const data = await readMovieServiceResponse(
+    `${MOVIES_API_URL}/${category}?${params}`,
+    "TMDB movie collection service",
+  );
+  if (
+    data?.success !== true ||
+    data?.provider !== "tmdb" ||
+    data.collection !== category ||
+    !Array.isArray(data.movies)
+  ) {
+    throw new Error("The TMDB movie collection service returned an invalid response.");
+  }
+  return data;
+}
+
+export async function searchTmdbMovies(
+  query,
+  page = 1,
+  region = DEFAULT_TMDB_REGION,
+  language = DEFAULT_TMDB_LANGUAGE,
+) {
+  const params = new URLSearchParams({
+    query: query.trim(),
+    page: String(page),
+    region,
+    language,
+  });
+  const data = await readMovieServiceResponse(
+    `${MOVIES_API_URL}/search?${params}`,
+    "TMDB movie search service",
+  );
+  if (
+    data?.success !== true ||
+    data?.provider !== "tmdb" ||
+    !Array.isArray(data.movies)
+  ) {
+    throw new Error("The TMDB movie search service returned an invalid response.");
+  }
+  return data;
 }
