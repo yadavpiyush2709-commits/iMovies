@@ -954,14 +954,29 @@ function FeaturedCarousel({ slides, bookableMovieIds }) {
 
   if (!movie) return null;
   const hasShows = bookableMovieIds.has(movie.id);
-  const releaseDateLabel = movie.releaseDate
-    ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(movie.releaseDate))
+  const parsedReleaseDate = movie.releaseDate ? new Date(movie.releaseDate) : null;
+  const validReleaseDate = parsedReleaseDate && !Number.isNaN(parsedReleaseDate.getTime());
+  const releaseDateLabel = validReleaseDate
+    ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(parsedReleaseDate)
     : "";
+  const releaseDateStatus = validReleaseDate &&
+    movie.releaseDate.slice(0, 10) > getTodayInCinemaTimezone()
+    ? "Upcoming"
+    : "Released";
+  const titleClass = movie.title.length > 24
+    ? "hero-title is-long"
+    : movie.title.length > 18
+      ? "hero-title is-medium"
+      : "hero-title";
   const heroMetadata = [
     movie.genres.length ? movie.genres.join(", ") : "",
     movie.language ? `Language · ${movie.language}` : "",
     movie.duration ? `Runtime · ${movie.duration}` : "",
-    releaseDateLabel ? `Released · ${releaseDateLabel}` : movie.year ? `Released · ${movie.year}` : "",
+    releaseDateLabel
+      ? `${releaseDateStatus} · ${releaseDateLabel}`
+      : movie.year
+        ? `Release year · ${movie.year}`
+        : "",
   ].filter(Boolean);
 
   return (
@@ -981,15 +996,7 @@ function FeaturedCarousel({ slides, bookableMovieIds }) {
       onTouchEnd={handleTouchEnd}
       onTouchCancel={() => { touchStart.current = null; }}
     >
-      <div className="hero-art" aria-hidden="true">
-        <div className="hero-backdrop-frame" key={movie.id}>
-          {movie.backdrop && failedBackdropId !== movie.id
-            ? <img className="hero-backdrop-image" src={movie.backdrop} alt="" decoding="async" onError={() => setFailedBackdropId(movie.id)} />
-            : <div className="hero-art-fallback"><Icon name="film" size={42} /><span>Movie artwork unavailable</span></div>}
-          <div className="hero-image-overlay" />
-        </div>
-      </div>
-      <div className="hero-content" key={movie.id}>
+      <div className="hero-stage" key={movie.id}>
         {movie.image && failedPosterId !== movie.id
           ? <img
               className="hero-poster"
@@ -1007,7 +1014,7 @@ function FeaturedCarousel({ slides, bookableMovieIds }) {
             <span>{movie.isTmdb ? "DISCOVER ON TMDB" : movie.release.toUpperCase()}</span>
             {movie.formats.length > 0 && <><span className="hero-divider" /><span>{movie.formats.join(" · ")}</span></>}
           </div>
-          <h1>{movie.title}</h1>
+          <h1 className={titleClass}>{movie.title}</h1>
           {movie.originalTitle && movie.originalTitle !== movie.title && (
             <p className="hero-original-title">Original title: {movie.originalTitle}</p>
           )}
@@ -1034,6 +1041,18 @@ function FeaturedCarousel({ slides, bookableMovieIds }) {
               {heroMetadata.map((value) => <span key={value}>{value}</span>)}
             </div>
           )}
+        </div>
+        <div className="hero-backdrop-frame" aria-hidden="true">
+          {movie.backdrop && failedBackdropId !== movie.id
+            ? <img
+                className="hero-backdrop-image"
+                src={movie.backdrop}
+                alt=""
+                decoding="async"
+                onError={() => setFailedBackdropId(movie.id)}
+              />
+            : <div className="hero-art-fallback"><Icon name="film" size={42} /><span>Movie artwork unavailable</span></div>}
+          <div className="hero-image-overlay" />
         </div>
       </div>
       {slides.length > 1 && (
