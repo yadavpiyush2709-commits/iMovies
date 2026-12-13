@@ -661,11 +661,46 @@ async function getMovieDetails(tmdbId) {
         ? movie.original_language.toLowerCase()
         : "";
       const videoLanguages = [...new Set(["hi", "en", originalLanguage].filter(Boolean))];
-      movie.videos = await requestTmdb(`movie/${tmdbId}/videos`, {
-        language: "en-US",
-        include_video_language: videoLanguages.join(","),
-      });
+      const trailerRequestStartedAt = Date.now();
+      try {
+        movie.videos = await requestTmdb(`movie/${tmdbId}/videos`, {
+          language: "en-US",
+          include_video_language: videoLanguages.join(","),
+        });
+      } catch (error) {
+        if (["TMDB_TIMEOUT", "TMDB_CONNECTION_ERROR", "TMDB_RESPONSE_ERROR"].includes(error.code)) {
+          console.warn("TMDB trailer request failed.", {
+            tmdbMovieId: tmdbId,
+            requestedLanguages: videoLanguages,
+            errorCode: error.code,
+            elapsedMs: Date.now() - trailerRequestStartedAt,
+          });
+        }
+        throw error;
+      }
       const details = normalizeMovieDetails(movie, genreNames, imageConfiguration);
+      const videoResults = Array.isArray(movie.videos?.results) ? movie.videos.results : [];
+      const selectedTrailer = details.trailers[0];
+      const selectedVideo = selectedTrailer
+        ? videoResults.find((video) => video.key === selectedTrailer.key)
+        : null;
+      const returnedVideoLanguages = [...new Set(videoResults
+        .map((video) => typeof video.iso_639_1 === "string" ? video.iso_639_1.toLowerCase() : "")
+        .filter((language) => /^[a-z]{2}$/.test(language)))];
+      console.info("TMDB trailer selection.", {
+        tmdbMovieId: tmdbId,
+        requestedLanguages: videoLanguages,
+        returnedVideoLanguages,
+        selectedTrailer: selectedVideo ? {
+          tmdbVideoId: selectedVideo.id || null,
+          language: typeof selectedVideo.iso_639_1 === "string"
+            ? selectedVideo.iso_639_1.toLowerCase()
+            : null,
+          type: selectedVideo.type,
+          site: selectedVideo.site,
+          official: selectedVideo.official,
+        } : null,
+      });
       if (detailsCache.size >= 200) {
         detailsCache.delete(detailsCache.keys().next().value);
       }

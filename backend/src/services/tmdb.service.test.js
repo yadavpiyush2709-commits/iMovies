@@ -317,11 +317,12 @@ describe("TMDB movie normalization", () => {
   test("fetches Hindi, English, and original-language videos before applying trailer priority", async () => {
     const originalToken = process.env.TMDB_ACCESS_TOKEN;
     process.env.TMDB_ACCESS_TOKEN = "unit-test-token";
+    const infoSpy = jest.spyOn(console, "info").mockImplementation(() => {});
     const videos = [
-      { iso_639_1: "fr", type: "Trailer", official: true, site: "YouTube", key: "french-test-key", name: "Original-language trailer" },
-      { iso_639_1: "en", type: "Trailer", official: true, site: "YouTube", key: "english-test-key", name: "English trailer" },
-      { iso_639_1: "hi", type: "Trailer", official: true, site: "YouTube", key: "hindi-test-key", name: "Hindi trailer" },
-      { iso_639_1: "hi", type: "Teaser", official: true, site: "YouTube", key: "hindi-teaser-key", name: "Hindi teaser" },
+      { id: "fr-video", iso_639_1: "fr", type: "Trailer", official: true, site: "YouTube", key: "french-test-key", name: "Original-language trailer" },
+      { id: "en-video", iso_639_1: "en", type: "Trailer", official: true, site: "YouTube", key: "english-test-key", name: "English trailer" },
+      { id: "hi-video", iso_639_1: "hi", type: "Trailer", official: true, site: "YouTube", key: "hindi-test-key", name: "Hindi trailer" },
+      { id: "hi-teaser", iso_639_1: "hi", type: "Teaser", official: true, site: "YouTube", key: "hindi-teaser-key", name: "Hindi teaser" },
     ];
     const requestMock = jest.spyOn(https, "request").mockImplementation((url, _options, callback) => {
       const parsedUrl = new URL(url);
@@ -378,8 +379,69 @@ describe("TMDB movie normalization", () => {
         "english-test-key",
         "french-test-key",
       ]);
+      expect(infoSpy).toHaveBeenCalledWith("TMDB trailer selection.", {
+        tmdbMovieId: "987654",
+        requestedLanguages: ["hi", "en", "fr"],
+        returnedVideoLanguages: ["fr", "en", "hi"],
+        selectedTrailer: {
+          tmdbVideoId: "hi-video",
+          language: "hi",
+          type: "Trailer",
+          site: "YouTube",
+          official: true,
+        },
+      });
+      expect(JSON.stringify(infoSpy.mock.calls)).not.toContain("unit-test-token");
     } finally {
       requestMock.mockRestore();
+      infoSpy.mockRestore();
+      if (originalToken === undefined) delete process.env.TMDB_ACCESS_TOKEN;
+      else process.env.TMDB_ACCESS_TOKEN = originalToken;
+    }
+  });
+
+  test("logs trailer network timeouts without exposing the TMDB token", async () => {
+    const originalToken = process.env.TMDB_ACCESS_TOKEN;
+    process.env.TMDB_ACCESS_TOKEN = "private-test-token";
+    const warningSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const requestMock = jest.spyOn(https, "request").mockImplementation((url, _options, callback) => {
+      const parsedUrl = new URL(url);
+      const isVideoRequest = parsedUrl.pathname.endsWith("/movie/987655/videos");
+      const request = new EventEmitter();
+      request.setTimeout = jest.fn((_timeout, onTimeout) => {
+        if (isVideoRequest) process.nextTick(onTimeout);
+      });
+      request.destroy = jest.fn();
+      request.end = jest.fn(() => {
+        if (isVideoRequest) return;
+        const responseData = parsedUrl.pathname.endsWith("/movie/987655")
+          ? { id: 987655, title: "Test movie", original_language: "fr", genres: [] }
+          : parsedUrl.pathname.endsWith("/genre/movie/list")
+            ? { genres: [] }
+            : { images: { secure_base_url: "https://image.tmdb.org/t/p/", poster_sizes: ["w500"], backdrop_sizes: ["w1280"] } };
+        process.nextTick(() => {
+          const response = new EventEmitter();
+          response.statusCode = 200;
+          response.headers = {};
+          callback(response);
+          response.emit("data", Buffer.from(JSON.stringify(responseData)));
+          response.emit("end");
+        });
+      });
+      return request;
+    });
+
+    try {
+      await expect(getMovieDetails("987655")).rejects.toMatchObject({ code: "TMDB_TIMEOUT" });
+      expect(warningSpy).toHaveBeenCalledWith("TMDB trailer request failed.", expect.objectContaining({
+        tmdbMovieId: "987655",
+        requestedLanguages: ["hi", "en", "fr"],
+        errorCode: "TMDB_TIMEOUT",
+      }));
+      expect(JSON.stringify(warningSpy.mock.calls)).not.toContain("private-test-token");
+    } finally {
+      requestMock.mockRestore();
+      warningSpy.mockRestore();
       if (originalToken === undefined) delete process.env.TMDB_ACCESS_TOKEN;
       else process.env.TMDB_ACCESS_TOKEN = originalToken;
     }
