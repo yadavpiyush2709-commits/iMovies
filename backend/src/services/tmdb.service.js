@@ -552,19 +552,40 @@ function normalizeMovieDetails(movie, genreNames, imageConfiguration) {
     ...movie,
     genre_ids: Array.isArray(movie.genres) ? movie.genres.map((genre) => genre.id) : [],
   }, genreNames, imageConfiguration);
-  const officialTrailers = (Array.isArray(movie.videos?.results) ? movie.videos.results : [])
+  const officialTrailerVideos = (Array.isArray(movie.videos?.results) ? movie.videos.results : [])
     .filter((video) =>
       video.site === "YouTube" &&
       video.type === "Trailer" &&
       video.official === true &&
       typeof video.key === "string" &&
-      /^[\w-]{6,}$/.test(video.key))
-    .map((video) => ({
-      name: video.name,
-      key: video.key,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.key)}`,
-      url: `https://www.youtube.com/watch?v=${encodeURIComponent(video.key)}`,
-    }));
+      /^[\w-]{6,}$/.test(video.key));
+  const getVideoLanguage = (video) =>
+    typeof video.iso_639_1 === "string" ? video.iso_639_1.toLowerCase() : "";
+  const preferredTrailerLanguages = [...new Set([
+    "hi",
+    "en",
+    typeof movie.original_language === "string"
+      ? movie.original_language.toLowerCase()
+      : "",
+  ].filter(Boolean))];
+  const prioritizedTrailerVideos = officialTrailerVideos
+    .filter((video) => preferredTrailerLanguages.includes(getVideoLanguage(video)))
+    .sort((first, second) =>
+      preferredTrailerLanguages.indexOf(getVideoLanguage(first)) -
+      preferredTrailerLanguages.indexOf(getVideoLanguage(second)));
+  const selectedTrailerVideos = prioritizedTrailerVideos.length > 0
+    ? [
+      ...prioritizedTrailerVideos,
+      ...officialTrailerVideos.filter((video) =>
+        !preferredTrailerLanguages.includes(getVideoLanguage(video))),
+    ]
+    : [];
+  const officialTrailers = selectedTrailerVideos.map((video) => ({
+    name: video.name,
+    key: video.key,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.key)}`,
+    url: `https://www.youtube.com/watch?v=${encodeURIComponent(video.key)}`,
+  }));
   const cast = (Array.isArray(movie.credits?.cast) ? movie.credits.cast : [])
     .filter((person) => typeof person.name === "string")
     .slice(0, 12)

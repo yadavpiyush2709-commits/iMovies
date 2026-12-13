@@ -82,7 +82,7 @@ describe("TMDB movie normalization", () => {
       vote_count: 150,
       videos: {
         results: [
-          { site: "YouTube", type: "Trailer", official: true, key: "valid-key-123", name: "Official trailer" },
+          { site: "YouTube", type: "Trailer", official: true, iso_639_1: "en", key: "valid-key-123", name: "Official trailer" },
           { site: "YouTube", type: "Trailer", official: false, key: "unofficial-key", name: "Unofficial trailer" },
           { site: "Vimeo", type: "Trailer", official: true, key: "vimeo-key", name: "External trailer" },
           { site: "YouTube", type: "Teaser", official: true, key: "teaser-key", name: "Teaser" },
@@ -130,6 +130,53 @@ describe("TMDB movie normalization", () => {
       title: "Recommended film",
       poster: "https://image.tmdb.org/t/p/w500/recommended.jpg",
     });
+  });
+
+  test("prioritizes Hindi, then English, then the movie's original-language trailer", () => {
+    const normalizeTrailers = (originalLanguage, videos) => normalizeMovieDetails({
+      id: 401,
+      title: "Multilingual trailer",
+      original_language: originalLanguage,
+      videos: { results: videos },
+    }, new Map(), {
+      secureBaseUrl: "https://image.tmdb.org/t/p/",
+      posterSize: "w500",
+      backdropSize: "w1280",
+    }).trailers.map((trailer) => trailer.key);
+    const video = (key, language) => ({
+      site: "YouTube",
+      type: "Trailer",
+      official: true,
+      iso_639_1: language,
+      key: `${key}-key-123`,
+      name: key,
+    });
+
+    expect(normalizeTrailers("fr", [
+      video("english", "en"),
+      video("spanish", "es"),
+      video("hindi", "hi"),
+      video("french", "fr"),
+    ])).toEqual([
+      "hindi-key-123",
+      "english-key-123",
+      "french-key-123",
+      "spanish-key-123",
+    ]);
+
+    expect(normalizeTrailers("fr", [
+      video("french", "fr"),
+      video("english", "en"),
+    ])).toEqual(["english-key-123", "french-key-123"]);
+
+    expect(normalizeTrailers("ja", [
+      video("spanish", "es"),
+      video("japanese", "ja"),
+    ])).toEqual(["japanese-key-123", "spanish-key-123"]);
+
+    expect(normalizeTrailers("ja", [
+      video("spanish", "es"),
+    ])).toEqual([]);
   });
 
   test("reports missing TMDB credentials explicitly", async () => {
