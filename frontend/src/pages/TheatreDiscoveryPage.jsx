@@ -19,6 +19,40 @@ function formatAddress(address = {}) {
   ].filter(Boolean).join(", ");
 }
 
+function formatIndiaDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const dateParts = Object.fromEntries(parts.map(({ type, value: part }) => [type, part]));
+  return `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+}
+
+function getLocationMapUrl(location) {
+  const { latitude, longitude } = location || {};
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) return "";
+  return `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`;
+}
+
+function getBookingUrl(show, city) {
+  const params = new URLSearchParams({ showId: String(show._id) });
+  const date = formatIndiaDate(show.startTime);
+  if (date) params.set("date", date);
+  if (city) params.set("city", city);
+  return `/book/${encodeURIComponent(show.movie._id)}?${params.toString()}`;
+}
+
 function VerifiedTheatreCard({ theatre }) {
   return (
     <article className="theatre-directory-card">
@@ -263,6 +297,7 @@ export function TheatreDetailsPage() {
   }
 
   const { theatre, screens, shows } = data;
+  const locationMapUrl = getLocationMapUrl(theatre.location);
   return (
     <main className="theatre-page theatre-details-page">
       <Link className="text-button" to="/theatres">← All theatres</Link>
@@ -270,6 +305,11 @@ export function TheatreDetailsPage() {
         <span className="theatre-status-badge is-verified">Verified partner</span>
         <h1>{theatre.name}</h1>
         <p>{formatAddress(theatre.address)}</p>
+        {locationMapUrl && (
+          <a className="text-button" href={locationMapUrl} target="_blank" rel="noopener noreferrer">
+            Open theatre location map
+          </a>
+        )}
         {theatre.description && <p>{theatre.description}</p>}
         {theatre.contactPhone && <p>Contact: {theatre.contactPhone}</p>}
       </header>
@@ -283,7 +323,12 @@ export function TheatreDetailsPage() {
             {screens.map((screen) => (
               <article className="theatre-screen-card" key={screen._id}>
                 <strong>{screen.name}</strong>
-                <span>{screen.screenType.replaceAll("_", " ")} · {screen.totalRows} rows · up to {screen.seatsPerRow} seats per row</span>
+                <span>
+                  {screen.screenType.replaceAll("_", " ")} · {screen.totalRows} rows
+                  {Number.isInteger(screen.totalSeats)
+                    ? ` · ${screen.totalSeats} active seats configured`
+                    : ` · up to ${screen.seatsPerRow} seats per row`}
+                </span>
               </article>
             ))}
           </div>
@@ -311,7 +356,10 @@ export function TheatreDetailsPage() {
                   </span>
                 </div>
                 {show.movie?._id && (
-                  <Link className="button button-primary" to={`/book/${show.movie._id}`}>
+                  <Link
+                    className="button button-primary"
+                    to={getBookingUrl(show, theatre.address?.city)}
+                  >
                     Choose seats
                   </Link>
                 )}

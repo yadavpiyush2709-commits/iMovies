@@ -1710,7 +1710,7 @@ function BookingPage({
   const selectedShow = shows.find((show) => String(show._id) === selectedShowId);
 
   useEffect(() => {
-    if (!movie || movie.release === "Coming Soon") {
+    if (!movie) {
       setShows([]);
       setShowsLoading(false);
       setShowsError("");
@@ -1888,16 +1888,6 @@ function BookingPage({
   }, {});
 
   if (!movie) return <NotFound />;
-  if (movie.release === "Coming Soon") {
-    return (
-      <MovieDetailsPage
-        movies={catalogueMovies}
-        localMovies={movies}
-        bookableMovieIds={bookableMovieIds}
-        showAvailabilityError={showAvailabilityError}
-      />
-    );
-  }
 
   function applyShowFilters() {
     if (activeSeatLock) return;
