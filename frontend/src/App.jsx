@@ -23,6 +23,17 @@ import {
 } from "./services/movieApi";
 import { fetchAvailableShows } from "./services/showApi";
 import AdminTheatreManagement from "./pages/AdminTheatreManagement";
+import AdminCinemaDirectoryManagement from "./pages/AdminCinemaDirectoryManagement";
+import {
+  CinemaDirectoryMoviePage,
+  CinemaDirectoryPage,
+  CinemaDirectoryVenuePage,
+} from "./pages/CinemaDirectoryPage";
+import {
+  CinemaDirectoryBookingPage,
+  CinemaDirectoryBookingsPage,
+  CinemaDirectoryConfirmationPage,
+} from "./pages/CinemaDirectoryBookingPages";
 import {
   TheatreDetailsPage,
   TheatreDiscoveryPage,
@@ -3251,6 +3262,18 @@ function AppContent() {
           <Route path="/movies/:movieId" element={<MovieDetailsPage movies={catalogue.movies} localMovies={movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} />} />
           <Route path="/theatres" element={<TheatreDiscoveryPage />} />
           <Route path="/theatres/:theatreId" element={<TheatreDetailsPage />} />
+          <Route path="/cinema-directory" element={<CinemaDirectoryPage />} />
+          <Route path="/cinema-directory/movies/:tmdbId" element={<CinemaDirectoryMoviePage />} />
+          <Route
+            path="/cinema-directory/book/:showtimeKey"
+            element={<CinemaDirectoryBookingPage isGuest onRequireLogin={requestLogin} />}
+          />
+          <Route
+            path="/cinema-directory/confirmation/:bookingNumber"
+            element={<CinemaDirectoryConfirmationPage isGuest onRequireLogin={requestLogin} />}
+          />
+          <Route path="/my-cinema-bookings" element={<LoginPromptPage returnTo={currentReturnTo} />} />
+          <Route path="/cinema-directory/:slug" element={<CinemaDirectoryVenuePage />} />
           <Route
             path="/book/:movieId"
             element={<BookingPage movies={movies} catalogueMovies={catalogue.movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} isGuest onRequireLogin={requestLogin} />}
@@ -3258,6 +3281,7 @@ function AppContent() {
           <Route path="/my-bookings" element={<LoginPromptPage returnTo={currentReturnTo} />} />
           <Route path="/profile" element={<LoginPromptPage returnTo={currentReturnTo} />} />
           <Route path="/admin" element={<AdminAccessDeniedPage needsLogin />} />
+          <Route path="/admin/directory" element={<AdminAccessDeniedPage needsLogin />} />
           <Route path="/login-required" element={<LoginPromptPage returnTo={location.state?.returnTo} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -3275,6 +3299,21 @@ function AppContent() {
         <Route path="/movies/:movieId" element={<MovieDetailsPage movies={catalogue.movies} localMovies={movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} />} />
         <Route path="/theatres" element={<TheatreDiscoveryPage />} />
         <Route path="/theatres/:theatreId" element={<TheatreDetailsPage />} />
+        <Route path="/cinema-directory" element={<CinemaDirectoryPage />} />
+        <Route path="/cinema-directory/movies/:tmdbId" element={<CinemaDirectoryMoviePage />} />
+        <Route
+          path="/cinema-directory/book/:showtimeKey"
+          element={<CinemaDirectoryBookingPage token={session.token} profile={session.user} />}
+        />
+        <Route
+          path="/cinema-directory/confirmation/:bookingNumber"
+          element={<CinemaDirectoryConfirmationPage token={session.token} profile={session.user} />}
+        />
+        <Route
+          path="/my-cinema-bookings"
+          element={<CinemaDirectoryBookingsPage token={session.token} />}
+        />
+        <Route path="/cinema-directory/:slug" element={<CinemaDirectoryVenuePage />} />
         <Route path="/book/:movieId" element={<BookingPage movies={movies} catalogueMovies={catalogue.movies} bookableMovieIds={bookableMovieIds} showAvailabilityError={showAvailabilityError} profile={session.user} token={session.token} />} />
         <Route path="/my-bookings" element={<BookingsPage movies={movies} profile={session.user} />} />
         <Route path="/profile" element={<ProfilePage profile={session.user} token={session.token} onProfileChange={handleProfileChange} />} />
@@ -3296,6 +3335,12 @@ function AppContent() {
           path="/admin"
           element={session.user.role === "admin"
             ? <AdminTheatreManagement token={session.token} />
+            : <AdminAccessDeniedPage />}
+        />
+        <Route
+          path="/admin/directory"
+          element={session.user.role === "admin"
+            ? <AdminCinemaDirectoryManagement token={session.token} />
             : <AdminAccessDeniedPage />}
         />
         <Route path="*" element={<NotFound />} />

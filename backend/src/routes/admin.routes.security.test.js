@@ -33,7 +33,7 @@ describe("administration authorization", () => {
 
   test("rejects logged-out requests to admin operations", async () => {
     const response = await request(app)
-      .post("/api/admin/shows")
+      .post("/api/admin/cinema-directory/venues")
       .send({ tmdbMovieId: "123" });
 
     expect(response.status).toBe(401);
@@ -47,11 +47,45 @@ describe("administration authorization", () => {
     });
 
     const response = await request(app)
-      .get("/api/admin/theatres")
+      .get("/api/admin/cinema-directory/venues")
       .set("Authorization", `Bearer ${tokenFor("regular-user", "admin")}`);
 
     expect(response.status).toBe(403);
     expect(response.body.message).toMatch(/permission/i);
+  });
+
+  test("keeps cinema directory administration unavailable to normal users", async () => {
+    jest.spyOn(User, "findById").mockResolvedValue({
+      _id: "regular-user",
+      role: "customer",
+      isActive: true,
+    });
+
+    const response = await request(app)
+      .post("/api/admin/cinema-directory/showtimes")
+      .set("Authorization", `Bearer ${tokenFor("regular-user", "admin")}`)
+      .send({});
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toMatch(/permission/i);
+  });
+
+  test.each([
+    ["GET", "/api/admin/cinema-directory/pricing"],
+    ["PUT", "/api/admin/cinema-directory/layout"],
+    ["GET", "/api/admin/cinema-directory/prototype-bookings"],
+  ])("protects new booking settings route %s %s from normal users", async (method, path) => {
+    jest.spyOn(User, "findById").mockResolvedValue({
+      _id: "regular-user",
+      role: "customer",
+      isActive: true,
+    });
+
+    const response = await request(app)[method.toLowerCase()](path)
+      .set("Authorization", `Bearer ${tokenFor("regular-user", "admin")}`)
+      .send({});
+
+    expect(response.status).toBe(403);
   });
 
   test("allows an admin whose current database role is admin", async () => {

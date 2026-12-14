@@ -170,6 +170,7 @@ export function TheatreDiscoveryPage() {
         <span className="section-kicker">CINEMAS ACROSS INDIA</span>
         <h1>Find your <em>theatre.</em></h1>
         <p>Search verified partners for real showtimes, or browse OpenStreetMap discoveries that still need partner verification.</p>
+        <Link className="text-button" to="/cinema-directory">Browse owner-supplied cinema schedules (unverified)</Link>
       </header>
 
       <form className="theatre-search-form" onSubmit={search}>

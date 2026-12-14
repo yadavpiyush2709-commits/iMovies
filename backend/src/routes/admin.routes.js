@@ -26,6 +26,26 @@ const {
   updateShow,
   cancelShow,
 } = require("../controllers/adminTheatre.controller");
+const {
+  cancelDirectoryShowtime,
+  createDirectoryShowtime,
+  createDirectoryVenue,
+  listDirectoryShowtimes,
+  listDirectoryVenues,
+  setDirectoryVenueStatus,
+  updateDirectoryShowtime,
+  updateDirectoryVenue,
+} = require("../controllers/adminCinemaDirectory.controller");
+const {
+  deleteDirectoryPricing,
+  cancelAdminPrototypeBooking,
+  listDirectoryPricing,
+  listAdminPrototypeBookings,
+  upsertDirectoryPricing,
+  deleteDirectoryLayout,
+  getDirectoryLayout,
+  upsertDirectoryLayout,
+} = require("../controllers/cinemaDirectoryBooking.controller");
 const router = express.Router();
 
 router.use(authMiddleware, authorize("admin"));
@@ -68,6 +88,26 @@ router.post("/shows", createShow);
 router.patch("/shows/:showId", updateShow);
 
 router.delete("/shows/:showId", cancelShow);
+
+router.get("/cinema-directory/venues", listDirectoryVenues);
+router.post("/cinema-directory/venues", createDirectoryVenue);
+router.patch("/cinema-directory/venues/:venueId", updateDirectoryVenue);
+router.patch("/cinema-directory/venues/:venueId/status", setDirectoryVenueStatus);
+router.get("/cinema-directory/showtimes", listDirectoryShowtimes);
+router.post("/cinema-directory/showtimes", createDirectoryShowtime);
+router.patch("/cinema-directory/showtimes/:showtimeId", updateDirectoryShowtime);
+router.delete("/cinema-directory/showtimes/:showtimeId", cancelDirectoryShowtime);
+router.get("/cinema-directory/pricing", listDirectoryPricing);
+router.put("/cinema-directory/pricing", upsertDirectoryPricing);
+router.delete("/cinema-directory/pricing/:scopeKey", deleteDirectoryPricing);
+router.get("/cinema-directory/layout", getDirectoryLayout);
+router.put("/cinema-directory/layout", upsertDirectoryLayout);
+router.delete("/cinema-directory/layout/:venueSlug", deleteDirectoryLayout);
+router.get("/cinema-directory/prototype-bookings", listAdminPrototypeBookings);
+router.patch(
+  "/cinema-directory/prototype-bookings/:bookingNumber/cancel",
+  cancelAdminPrototypeBooking,
+);
 
 // Approve theatre application
 router.patch("/theatres/:id/approve", approveTheatre);

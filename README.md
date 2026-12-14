@@ -107,6 +107,31 @@ npm start
 
 Set `MONGODB_URI` in `backend/.env` to your MongoDB Atlas connection string before starting the backend. No demo movie/theatre/show seed is provided; TMDB discovery is read-only and does not create or delete MongoDB movies or show records. Admin-created scheduled shows may create/update the referenced MongoDB movie from TMDB details.
 
+## Owner-Supplied Jaipur Directory
+
+The separate `/cinema-directory` pages use the manually supplied Jaipur directory dated December 17, 2026. Its 21 venues, six TMDB-linked movie titles, three attractions, and 268 schedule entries are explicitly unverified and non-bookable. The checked-in snapshot is served directly without a database import. If explicitly imported later, records use the separate `CinemaDirectory*` collections and are not converted into verified theatres, screens, seats, prices, shows, or bookings. Public endpoints are mounted under `/api/cinema-directory`; directory editing endpoints are under `/api/admin/cinema-directory` and inherit the existing admin authentication and role checks.
+
+Review the dataset without connecting to MongoDB:
+
+```powershell
+cd backend
+npm run data:import-jaipur-directory
+```
+
+Only if the configured MongoDB destination has been confirmed, import these records with insert-only upserts:
+
+```powershell
+npm run data:import-jaipur-directory -- --apply
+```
+
+The importer does not delete or overwrite existing directory records and may be safely rerun. Verify the configured database before using `--apply`; the default dry run performs no database connection or write.
+
+## Directory Application Bookings
+
+The directory seat map, estimated price rules, seat holds, and application booking history use separate `CinemaDirectory*` collections; they do not reserve seats with a cinema partner or alter the existing verified-partner booking collections. A booking creates an account reference and QR/PDF ticket only; no payment is collected and the reference is not valid for cinema entry. Administrators can configure estimated prices and generated seat layouts through the protected directory admin page.
+
+Booking confirmation and cancellation require a MongoDB replica set because they use transactions. Before exercising booking writes locally, point the backend to an isolated local or confirmed development database. Do not test booking or apply the directory importer against an unconfirmed production or shared database. Browsing the owner-supplied snapshot itself is served from the backend source endpoint and does not require the directory importer.
+
 ## Frontend Setup
 
 ```powershell

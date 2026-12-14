@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   cancelAdminShow,
   createAdminScreen,
@@ -516,6 +517,7 @@ export default function AdminTheatreManagement({ token }) {
           <span className="section-kicker">ADMINISTRATION</span>
           <h1>Theatre <em>management.</em></h1>
           <p>Manage verified Indian cinema partners, physical seat layouts and TMDB-backed shows.</p>
+          <Link className="button button-subtle" to="/admin/directory">Manage unverified directory listings</Link>
         </div>
       </header>
 

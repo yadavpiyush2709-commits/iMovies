@@ -1,0 +1,1118 @@
+{
+  "datasetId": "jaipur-2026-12-17-owner-supplied-v1",
+  "scheduleDate": "2026-12-17",
+  "timezone": "Asia/Kolkata",
+  "verificationStatus": "unverified",
+  "sourceLabel": "Manually supplied by the website owner; not independently verified.",
+  "bookable": false,
+  "venues": [
+    {
+      "slug": "jaipur-cinema-01",
+      "sourceNumber": 1,
+      "name": "CINEPOLIS – JEWEL OF INDIA",
+      "venueType": "cinema",
+      "area": "Jawahar Lal Nehru Marg",
+      "addressLine": "1st Floor, KH. No.180,181,184,186, Horizon Tower, Jawahar Lal Nehru Marg, Jaipur 302018.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302018",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-02",
+      "sourceNumber": 2,
+      "name": "PVR – MALL OF JAIPUR",
+      "venueType": "cinema",
+      "area": "Vaishali Nagar",
+      "addressLine": "3rd Floor Mall Of Jaipur, Gandhi Path W, B Block, Vaishali Nagar, Jaipur 302021.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302021",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-03",
+      "sourceNumber": 3,
+      "name": "RAJMANDIR CINEMA (DOLBY ATMOS)",
+      "venueType": "cinema",
+      "area": "C Scheme",
+      "addressLine": "C-16, Panch Batti, Bhagwandas Road, C Scheme, Near Allahabad Bank, Jaipur 302001.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302001",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-04",
+      "sourceNumber": 4,
+      "name": "MIRAJ CINEMAS – ENTERTAINMENT PARADISE",
+      "venueType": "cinema",
+      "area": "Jawahar Circle, Tonk Road",
+      "addressLine": "J L N Marg, Jawahar Circle, Tonk Road, Jaipur 302017.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302017",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-05",
+      "sourceNumber": 5,
+      "name": "CINEPOLIS – TRITON MEGA MALL",
+      "venueType": "cinema",
+      "area": "Triton Mega Mall",
+      "addressLine": "Jhotwara Road, Plot No: 1/1, Triton Mega Mall, Jaipur 302012.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302012",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-06",
+      "sourceNumber": 6,
+      "name": "CINEPOLIS – WORLD TRADE PARK MALL",
+      "venueType": "cinema",
+      "area": "Malviya Nagar",
+      "addressLine": "D-Block, Sector 4, JLN Marg, Malviya Nagar, Jaipur 302017.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302017",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-07",
+      "sourceNumber": 7,
+      "name": "PVR – PACIFIC MALL",
+      "venueType": "cinema",
+      "area": "Mansarover",
+      "addressLine": "4th Floor Pacific Mall Opposite Ryan International School, Ward 27, Sector 5, Mansarover, Jaipur 302020.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302020",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-08",
+      "sourceNumber": 8,
+      "name": "INOX – PINK SQUARE MALL",
+      "venueType": "cinema",
+      "area": "Raja Park",
+      "addressLine": "Raja Park, Govind Marg, Pink Square Mall, Jaipur 302004.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302004",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-09",
+      "sourceNumber": 9,
+      "name": "INOX – SUNNY TRADE CENTER",
+      "venueType": "cinema",
+      "area": "New Aatish Market",
+      "addressLine": "Sunny Trade Center, 3rd Floor, New Aatish Market, Jaipur 302020.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302020",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-10",
+      "sourceNumber": 10,
+      "name": "INOX – GT CENTRAL MALL",
+      "venueType": "cinema",
+      "area": "Malviya Nagar",
+      "addressLine": "4th Floor, G.T Central Mall, Plot No.4, Indira Palace, Malviya Nagar, Jaipur 302017.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302017",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-11",
+      "sourceNumber": 11,
+      "name": "GALAXY CINEMA MANSAROVAR",
+      "venueType": "cinema",
+      "area": "Mansarovar",
+      "addressLine": "SP, 9, Shipra Path, RIICO Industrial Area, Mansarovar, Jaipur 302020.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302020",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-12",
+      "sourceNumber": 12,
+      "name": "INOX – ELEMENTS MALL",
+      "venueType": "cinema",
+      "area": "Ajmer Road, Mahatma Gandhi Nagar",
+      "addressLine": "3rd Floor, Elements Mall, Ajmer Road, Mahatma Gandhi Nagar, Jaipur 302021.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302021",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-13",
+      "sourceNumber": 13,
+      "name": "DD CINEMAS – VIVACITY MALL",
+      "venueType": "cinema",
+      "area": "Mahal Yojana, Jagatpura, Shri Kishanpura",
+      "addressLine": "DD Cinemas, 5th Floor, Viva City Mall, C-3, Mahal Road, Near Akshay Patra Temple, Mahal Yojana, Jagatpura, Shri Kishanpura, Jaipur 302022.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302022",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-14",
+      "sourceNumber": 14,
+      "name": "INOX – JTM MALL, MALVIYA NAGAR",
+      "venueType": "cinema",
+      "area": "Model Town, Malviya Nagar",
+      "addressLine": "INOX Leisure Ltd, 4th Floor, JTM Mall, Model Town, Malviya Nagar, Jaipur 302017.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302017",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-15",
+      "sourceNumber": 15,
+      "name": "GOLD CINEMA – CITY PLAZA, BANI PARK",
+      "venueType": "cinema",
+      "area": "Bani Park",
+      "addressLine": "City Plaza Mall, Jhotwara Road, Sindhi Colony, Bani Park, Jaipur 302016.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302016",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-16",
+      "sourceNumber": 16,
+      "name": "FIRST CINEMA – JAIPUR",
+      "venueType": "cinema",
+      "area": "Tonk Road",
+      "addressLine": "1, Ashram Marg, Tonk Road Junction, Tonk Road, Near First Cineplex Bus Stop, Jaipur 302018.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302018",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-17",
+      "sourceNumber": 17,
+      "name": "INOX – VAIBHAV, AMARAPALI CIRCLE",
+      "venueType": "cinema",
+      "area": "Amrapali Circle, Vaishali Nagar",
+      "addressLine": "Vaibhav Complex, C-1 C Block, Amrapali Circle, Vaishali Nagar, Near Vaishali Hospital, Jaipur 302021.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302021",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-18",
+      "sourceNumber": 18,
+      "name": "FUNSTAR CINEMAS – VIDHYADHAR NAGAR",
+      "venueType": "cinema",
+      "area": "Vidhyadhar Nagar",
+      "addressLine": "Vidhyadhar Nagar, Times square Mall, Jaipur 302039.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302039",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-19",
+      "sourceNumber": 19,
+      "name": "KOHINOOR CINEMA (LASER DOLBY ATMOS) – SANGANER",
+      "venueType": "cinema",
+      "area": "Sanganer, Bharave Colony, Dada Gurudev Nagar",
+      "addressLine": "Station Road, Sanganer, Bharave Colony, Dada Gurudev Nagar, Near Sri Laxmi, Mobile and Repairing, Jaipur 302029.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302029",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-cinema-20",
+      "sourceNumber": 20,
+      "name": "PARAS CINEMA – AMER ROAD",
+      "venueType": "cinema",
+      "area": "Amer Road",
+      "addressLine": "Outside Zorawar Singh Gate, Amer Road, Jaipur 302002.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302002",
+      "country": "India"
+    },
+    {
+      "slug": "jaipur-7d-masti-gaurav-tower-central",
+      "sourceNumber": 21,
+      "name": "7D MASTI – GAURAV TOWER CENTRAL",
+      "venueType": "entertainment",
+      "area": "Malviya Nagar",
+      "addressLine": "3rd Floor, GT Central, Plot No.4, Indira Place, Malviya Nagar, Jaipur 302017.",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "postalCode": "302017",
+      "country": "India"
+    }
+  ],
+  "movies": [
+    {
+      "slug": "avengers-doomsday",
+      "listingTitle": "Avengers: Doomsday",
+      "suppliedCertification": "UA16+",
+      "tmdbId": "1003596",
+      "tmdbTitle": "Avengers: Doomsday",
+      "originalTitle": "Avengers: Doomsday",
+      "releaseDate": "2026-12-15",
+      "originalLanguage": "en",
+      "posterPath": "/bh2OuKvq19jBHsloUVCfPSZZw81.jpg"
+    },
+    {
+      "slug": "maatrubhumi-may-war-rest-in-peace",
+      "listingTitle": "MaatruBhumi: May War Rest in Peace",
+      "suppliedCertification": "UA16+",
+      "tmdbId": "1475768",
+      "tmdbTitle": "Maatrubhumi:  May War Rest in Peace",
+      "originalTitle": "????????",
+      "releaseDate": "2026-12-04",
+      "originalLanguage": "hi",
+      "posterPath": "/tC1SLTB8IOvVDqAArFpU1uy8QBl.jpg"
+    },
+    {
+      "slug": "dune-part-three",
+      "listingTitle": "Dune: Part Three",
+      "suppliedCertification": "UA16+",
+      "tmdbId": "1170608",
+      "tmdbTitle": "Dune: Part Three",
+      "originalTitle": "Dune: Part Three",
+      "releaseDate": "2026-12-15",
+      "originalLanguage": "en",
+      "posterPath": "/4JUv2TCQ8nOE5joqLvmBc4KTv9.jpg"
+    },
+    {
+      "slug": "eetha",
+      "listingTitle": "Eetha",
+      "suppliedCertification": "UA16+",
+      "tmdbId": "1489396",
+      "tmdbTitle": "Eetha",
+      "originalTitle": "???",
+      "releaseDate": "2026-12-04",
+      "originalLanguage": "hi",
+      "posterPath": "/fWyiD2s9bxwbpEv18FRDNNwStp4.jpg"
+    },
+    {
+      "slug": "ramayana",
+      "listingTitle": "Ramayana",
+      "suppliedCertification": "U",
+      "tmdbId": "656908",
+      "tmdbTitle": "Ramayana: Rise of a Legend",
+      "originalTitle": "????????",
+      "releaseDate": "2026-11-05",
+      "originalLanguage": "hi",
+      "posterPath": "/vBQ7wks68OhJKlb3RnXSl2yXBXK.jpg"
+    },
+    {
+      "slug": "gunmaaster-g9",
+      "listingTitle": "Gunmaaster G9",
+      "suppliedCertification": "A",
+      "tmdbId": "1510775",
+      "tmdbTitle": "Gunmaaster G9",
+      "originalTitle": "Gunmaaster G9",
+      "releaseDate": "2026-11-27",
+      "originalLanguage": "hi",
+      "posterPath": "/pmJorxOA59nc6u5xiPhQm9QZOPs.jpg"
+    }
+  ],
+  "attractions": [
+    {
+      "slug": "adventure-of-iceberg-7d-combo",
+      "venueSlug": "jaipur-7d-masti-gaurav-tower-central",
+      "name": "Adventure of Iceberg 7D - Combo",
+      "language": "English",
+      "format": "7D"
+    },
+    {
+      "slug": "roller-coaster-7d-combo",
+      "venueSlug": "jaipur-7d-masti-gaurav-tower-central",
+      "name": "Roller Coaster 7D - Combo",
+      "language": "English",
+      "format": "7D"
+    },
+    {
+      "slug": "adventure-of-jetcat-7d-combo",
+      "venueSlug": "jaipur-7d-masti-gaurav-tower-central",
+      "name": "Adventure of Jetcat 7D - Combo",
+      "language": "English",
+      "format": "7D"
+    }
+  ],
+  "groups": [
+    {
+      "venueSlug": "jaipur-cinema-01",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "12:05 AM",
+        "01:00 AM",
+        "03:30 AM",
+        "06:25 AM",
+        "07:50 AM",
+        "08:30 AM",
+        "10:50 AM",
+        "11:30 AM",
+        "12:25 PM",
+        "01:50 PM",
+        "03:00 PM",
+        "05:15 PM",
+        "06:30 PM",
+        "07:15 PM",
+        "08:40 PM",
+        "10:00 PM",
+        "10:40 PM",
+        "11:55 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-01",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "12:10 AM",
+        "09:25 AM",
+        "03:50 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-01",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "MS INFVSN 2D",
+      "times": [
+        "12:15 AM",
+        "03:40 AM",
+        "06:45 AM",
+        "07:05 AM",
+        "09:45 AM",
+        "10:05 AM",
+        "01:30 PM",
+        "04:35 PM",
+        "04:55 PM",
+        "08:00 PM",
+        "11:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-01",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS INFVSN 2D",
+      "times": [
+        "12:20 AM",
+        "03:45 AM",
+        "01:10 PM",
+        "08:20 PM",
+        "11:25 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-02",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS - Inf Vsn 4DX 3D",
+      "times": [
+        "12:15 AM",
+        "07:55 AM",
+        "05:25 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-02",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "MS - Inf Vsn 4DX 3D",
+      "times": [
+        "04:00 AM",
+        "11:05 AM",
+        "02:20 PM",
+        "11:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-02",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "3D",
+      "times": [
+        "06:00 AM",
+        "09:05 AM",
+        "12:30 PM",
+        "03:55 PM",
+        "07:20 PM",
+        "10:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-02",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "08:05 AM",
+        "11:30 AM",
+        "02:55 PM",
+        "06:20 PM",
+        "09:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-02",
+      "targetType": "movie",
+      "targetSlug": "dune-part-three",
+      "language": "English",
+      "sourceFormat": "4DX",
+      "times": [
+        "08:40 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-03",
+      "targetType": "movie",
+      "targetSlug": "eetha",
+      "language": "Hindi",
+      "sourceFormat": "2D (Laser Atmos)",
+      "times": [
+        "12:15 PM",
+        "03:30 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-03",
+      "targetType": "movie",
+      "targetSlug": "maatrubhumi-may-war-rest-in-peace",
+      "language": "Hindi",
+      "sourceFormat": "2D (Laser Atmos)",
+      "times": [
+        "06:45 PM",
+        "09:30 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-04",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "12:05 AM (Maximum-Atmos)",
+        "03:15 AM (Maximum-Atmos)",
+        "10:45 AM",
+        "01:00 PM (Maximum-Atmos)",
+        "03:10 PM",
+        "07:30 PM (Maximum-Atmos)",
+        "11:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-04",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "12:30 AM",
+        "06:30 AM (Maximum-Atmos)",
+        "07:30 AM",
+        "08:40 AM",
+        "09:45 AM (Maximum-Atmos)",
+        "02:00 PM",
+        "04:15 PM (Maximum-Atmos)",
+        "05:15 PM",
+        "08:30 PM",
+        "10:45 PM (Maximum-Atmos)"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-05",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "3D",
+      "times": [
+        "12:05 AM",
+        "06:30 AM",
+        "09:30 AM",
+        "07:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-05",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "12:15 AM",
+        "07:05 AM",
+        "10:05 AM",
+        "12:55 PM",
+        "01:30 PM",
+        "04:20 PM",
+        "04:55 PM",
+        "08:20 PM",
+        "11:10 PM",
+        "11:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-06",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "3D",
+      "times": [
+        "12:05 AM",
+        "06:30 AM",
+        "09:30 AM",
+        "12:30 PM",
+        "01:30 PM",
+        "03:55 PM",
+        "07:20 PM",
+        "10:50 PM",
+        "11:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-06",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "12:15 AM",
+        "07:05 AM",
+        "10:05 AM",
+        "04:55 PM",
+        "08:20 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-07",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "3D",
+      "times": [
+        "06:00 AM",
+        "12:40 PM",
+        "07:30 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-07",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "06:50 AM",
+        "01:40 PM",
+        "08:30 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-07",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "09:15 AM",
+        "04:05 PM",
+        "10:55 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-07",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "10:15 AM",
+        "05:05 PM",
+        "11:55 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-07",
+      "targetType": "movie",
+      "targetSlug": "dune-part-three",
+      "language": "English",
+      "sourceFormat": "IMAX 2D",
+      "times": [
+        "07:05 AM",
+        "10:25 AM",
+        "01:45 PM",
+        "05:05 PM",
+        "08:25 PM",
+        "11:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-08",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "09:00 AM",
+        "12:05 PM",
+        "03:30 PM",
+        "06:55 PM",
+        "10:20 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-08",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "09:40 AM",
+        "12:45 PM",
+        "04:10 PM",
+        "07:35 PM",
+        "11:00 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-09",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "07:00 AM",
+        "01:40 PM",
+        "05:05 PM",
+        "11:55 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-09",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS INFVSN 2D",
+      "times": [
+        "09:15 AM",
+        "12:40 PM",
+        "07:30 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-09",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "10:15 AM",
+        "08:30 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-09",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "MS INFVSN 2D",
+      "times": [
+        "04:05 PM",
+        "10:55 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-10",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "12:15 AM",
+        "06:00 AM",
+        "09:15 AM",
+        "04:05 PM",
+        "07:30 PM",
+        "10:55 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-10",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "3D",
+      "times": [
+        "07:00 AM",
+        "10:15 AM",
+        "01:40 PM",
+        "05:05 PM",
+        "08:30 PM",
+        "11:55 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-11",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "12:05 AM",
+        "03:15 AM",
+        "06:30 AM",
+        "09:45 AM",
+        "12:45 PM",
+        "03:45 PM",
+        "06:45 PM",
+        "09:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-11",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "09:00 AM",
+        "12:00 PM",
+        "03:00 PM",
+        "06:00 PM",
+        "09:00 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-12",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "07:00 AM",
+        "01:30 PM",
+        "08:20 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-12",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "3D",
+      "times": [
+        "10:05 AM",
+        "04:55 PM",
+        "11:45 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-13",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "08:00 AM",
+        "11:00 AM",
+        "02:00 PM",
+        "05:00 PM",
+        "08:00 PM",
+        "11:00 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-13",
+      "targetType": "movie",
+      "targetSlug": "maatrubhumi-may-war-rest-in-peace",
+      "language": "Hindi",
+      "sourceFormat": "2D",
+      "times": [
+        "10:00 AM",
+        "01:25 PM",
+        "04:15 PM",
+        "10:10 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-13",
+      "targetType": "movie",
+      "targetSlug": "eetha",
+      "language": "Hindi",
+      "sourceFormat": "2D",
+      "times": [
+        "10:15 AM",
+        "12:50 PM",
+        "04:00 PM",
+        "07:00 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-13",
+      "targetType": "movie",
+      "targetSlug": "ramayana",
+      "language": "Hindi",
+      "sourceFormat": "2D",
+      "times": [
+        "07:05 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-13",
+      "targetType": "movie",
+      "targetSlug": "gunmaaster-g9",
+      "language": "Hindi",
+      "sourceFormat": "2D",
+      "times": [
+        "10:35 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-14",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "MS-Infinity Vsn 3D (Laser)",
+      "times": [
+        "06:00 AM",
+        "10:15 AM",
+        "12:40 PM",
+        "05:05 PM",
+        "07:30 PM",
+        "11:55 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-14",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS-Infinity Vsn 3D (Laser)",
+      "times": [
+        "07:00 AM",
+        "09:15 AM",
+        "01:40 PM",
+        "04:05 PM",
+        "08:30 PM",
+        "10:55 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-15",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "09:00 AM",
+        "12:00 PM",
+        "03:00 PM",
+        "06:00 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-15",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS-Infinity Vsn 3D",
+      "times": [
+        "09:30 AM",
+        "12:30 PM",
+        "03:30 PM",
+        "06:45 PM",
+        "10:00 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-15",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "3D",
+      "times": [
+        "09:00 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-16",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "12:05 AM",
+        "07:00 AM",
+        "09:15 AM",
+        "10:00 AM",
+        "12:45 PM",
+        "03:15 PM",
+        "03:45 PM",
+        "06:45 PM",
+        "09:15 PM",
+        "10:00 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-16",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "3D",
+      "times": [
+        "12:15 PM",
+        "06:15 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-17",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "MS INFVSN 2D",
+      "times": [
+        "07:00 AM",
+        "05:05 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-17",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "English",
+      "sourceFormat": "MS INFVSN 2D",
+      "times": [
+        "10:15 AM",
+        "11:55 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-18",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "2D",
+      "times": [
+        "06:15 AM",
+        "09:15 AM",
+        "12:15 PM",
+        "06:15 PM",
+        "09:30 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-18",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D",
+      "times": [
+        "03:15 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-19",
+      "targetType": "movie",
+      "targetSlug": "avengers-doomsday",
+      "language": "Hindi",
+      "sourceFormat": "3D (Laser Atmos)",
+      "times": [
+        "12:05 AM",
+        "07:15 AM",
+        "10:00 AM",
+        "01:00 PM",
+        "04:00 PM",
+        "07:00 PM",
+        "10:00 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-cinema-20",
+      "targetType": "movie",
+      "targetSlug": "maatrubhumi-may-war-rest-in-peace",
+      "language": "Hindi",
+      "sourceFormat": "2D",
+      "times": [
+        "12:15 PM",
+        "03:15 PM",
+        "06:15 PM",
+        "09:15 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-7d-masti-gaurav-tower-central",
+      "targetType": "attraction",
+      "targetSlug": "adventure-of-iceberg-7d-combo",
+      "language": "English",
+      "sourceFormat": "7D",
+      "times": [
+        "11:00 AM",
+        "12:30 PM",
+        "02:00 PM",
+        "03:30 PM",
+        "05:00 PM",
+        "06:30 PM",
+        "08:00 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-7d-masti-gaurav-tower-central",
+      "targetType": "attraction",
+      "targetSlug": "roller-coaster-7d-combo",
+      "language": "English",
+      "sourceFormat": "7D",
+      "times": [
+        "11:30 AM",
+        "01:00 PM",
+        "02:30 PM",
+        "04:00 PM",
+        "05:30 PM",
+        "07:00 PM",
+        "08:30 PM"
+      ]
+    },
+    {
+      "venueSlug": "jaipur-7d-masti-gaurav-tower-central",
+      "targetType": "attraction",
+      "targetSlug": "adventure-of-jetcat-7d-combo",
+      "language": "English",
+      "sourceFormat": "7D",
+      "times": [
+        "12:00 PM",
+        "01:30 PM",
+        "03:00 PM",
+        "04:30 PM",
+        "06:00 PM",
+        "07:30 PM",
+        "09:00 PM",
+        "09:30 PM"
+      ]
+    }
+  ]
+}

@@ -11,6 +11,8 @@ const errorMiddleware = require("./middlewares/error.middleware");
 const bookingRoutes = require("./routes/booking.routes");
 const paymentRoutes = require("./routes/payment.routes");
 const movieRoutes = require("./routes/movie.routes");
+const cinemaDirectoryRoutes = require("./routes/cinemaDirectory.routes");
+const cinemaDirectoryBookingRoutes = require("./routes/cinemaDirectoryBooking.routes");
 
 const allowedOrigins = new Set([
   process.env.CLIENT_URL || "http://localhost:5173",
@@ -48,6 +50,8 @@ app.use("/api/theatre", theatreRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/movies", movieRoutes);
+app.use("/api/cinema-directory", cinemaDirectoryRoutes);
+app.use("/api/cinema-directory", cinemaDirectoryBookingRoutes);
 
 // 404 handler
 app.use((req, res) => {
